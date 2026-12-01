@@ -168,3 +168,96 @@ class MatchOut(BaseModel):
     missing_skills: list[str]
     summary: str
     created_at: datetime
+
+
+# --- interviews --------------------------------------------------------------------------
+
+SessionType = Literal["technical", "hr", "mixed", "deep_dive"]
+Difficulty = Literal["easy", "medium", "hard"]
+
+
+class InterviewCreate(RequestModel):
+    """Either a `preset` key, or type/role/difficulty/num_questions (defaults filled in)."""
+
+    preset: str | None = Field(default=None, max_length=40)
+    type: SessionType | None = None
+    role: str | None = Field(default=None, min_length=2, max_length=120)
+    difficulty: Difficulty | None = None
+    num_questions: int | None = Field(default=None, ge=1, le=20)
+    resume_id: uuid.UUID | None = None
+    jd_id: uuid.UUID | None = None
+
+
+class Progress(BaseModel):
+    phase: str
+    question_number: int
+    total_questions: int
+    is_followup: bool
+
+
+class InterviewOut(ResponseModel):
+    id: uuid.UUID
+    type: str
+    role: str
+    difficulty: str
+    num_questions: int
+    status: str
+    overall_score: float | None
+    resume_id: uuid.UUID | None
+    jd_id: uuid.UUID | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class TurnOut(ResponseModel):
+    id: uuid.UUID
+    index: int
+    question: str
+    is_followup: bool
+    answer_text: str | None
+    answer_mode: str
+    used_hint: bool
+    skipped: bool
+    scores: dict[str, Any] | None
+    feedback: str | None
+    ideal_answer: str | None
+
+
+class InterviewDetail(InterviewOut):
+    progress: Progress
+    turns: list[TurnOut]
+
+
+class AnswerIn(RequestModel):
+    text: str = Field(min_length=1, max_length=6000)
+
+
+class EvaluationOut(BaseModel):
+    overall: float
+    scores: dict[str, int]
+    feedback: list[str]
+    ideal_answer: str
+    citations: list[str]
+
+
+class AnswerOut(BaseModel):
+    turn_id: uuid.UUID
+    evaluation: EvaluationOut
+    status: str
+    progress: Progress
+
+
+class HintOut(BaseModel):
+    hint: str
+
+
+class ReportOut(BaseModel):
+    session_id: uuid.UUID
+    overall_score: float
+    answered: int
+    skipped: int
+    per_question: list[dict[str, Any]]
+    per_topic: dict[str, float]
+    strengths: list[str]
+    weak_topics: list[str]
+    next_steps: list[str]
