@@ -155,3 +155,43 @@ One section per decision: context, decision, alternatives, consequences. Newest 
 - **Admins see only their own documents:** the roles table gives admins usage stats and
   re-ingest, not access to other users' resumes, so admin requests for another user's
   resume get 404 like everyone else.
+
+## D14. Interviewer agent design
+
+- **State lives in the database, not in LangGraph's checkpointer:** each request loads
+  `interview_sessions.state` (JSON), runs the graph until it needs the user, and saves the new
+  state in the same transaction. One table, easy to inspect, and any API instance can continue
+  any interview (stateless API).
+- **Streaming happens outside the graph:** `prepare_question` only builds the prompt. The SSE
+  endpoint streams the model's tokens and then `record_question` saves the turn. Graph nodes stay
+  short and testable, and a client that refreshes mid-stream gets the saved question re-sent.
+- **Follow-up rule:** overall score below 6/10 and fewer than 2 follow-ups on this item, and not
+  skipped. Kept as a pure `decide()` function with a test table.
+- **Concurrency:** answer, skip, hint and finish lock the session row (`SELECT ... FOR UPDATE`)
+  and check the phase; a second answer to the same question gets 409. Finish is idempotent.
+- **Hints cost no AI call:** the hint is the first key point of the bank question (or a generic
+  structure tip for project questions), and costs 1 point on that answer.
+- **Daily limit counts from midnight IST** (`MAX_SESSIONS_PER_DAY`, `DEMO_MAX_SESSIONS_PER_DAY`);
+  over the limit is 429 with `Retry-After` until the next midnight.
+- **Scoring rules stay in code:** the model proposes four 1-10 criteria; clamping, weights,
+  hint penalty and skip = 0 are applied by `evaluator.py`, so a prompt injection can't change them.
+- **LangGraph version:** 1.2 with the `Runtime` context API (DB session, user id, session id are
+  passed as context, never stored in the state).
+
+## D15. Scalability notes (what breaks at 10x / 100x users)
+
+Documented, not built (brief §4):
+
+- **Several API instances:** already stateless (interview state in Postgres). Set `REDIS_URL`
+  so rate limits and caches are shared; without it each instance counts separately.
+- **Database connections:** each instance opens a pool of up to 10 connections. At 10x, put
+  PgBouncer / the Supabase pooler in transaction mode (prepared statements are already off).
+- **LLM latency and cost dominate:** cache plans, retrieval results and embeddings (done);
+  set per-user daily limits (done) and per-plan quotas; stream tokens so users see progress.
+- **Voice transcription:** move to a worker queue (e.g. Redis + a worker process) so a slow
+  transcription doesn't hold a web worker; the API returns a job id and streams the result.
+- **Read-heavy dashboards:** add a read replica and point dashboard/report queries at it;
+  precompute daily aggregates.
+- **Vector search:** HNSW in pgvector is fine to millions of rows; beyond that, tune `ef_search`,
+  partition by topic, or move vectors to a dedicated store.
+- **Hot interview rows:** one row lock per session is per user, so it doesn't contend across users.

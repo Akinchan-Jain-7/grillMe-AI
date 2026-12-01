@@ -12,6 +12,9 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
+# Presets are read at runtime; notes + questions are needed for admin re-ingest (Phase 6).
+COPY knowledge ./knowledge
+COPY scripts ./scripts
 
 FROM python:3.12-slim AS runtime
 RUN groupadd --system app && useradd --system --gid app --home /app app

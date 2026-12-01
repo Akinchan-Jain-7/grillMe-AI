@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     openai_embed_model: str = "text-embedding-3-small"
     openai_stt_model: str = "gpt-4o-mini-transcribe"
     embed_dimensions: int = 1536
+    # Low temperature makes scoring more consistent. Leave unset for models that only accept
+    # their default temperature (e.g. reasoning models).
+    eval_temperature: float | None = None
     llm_timeout_seconds: float = 30
     llm_max_retries: int = 3
     price_chat_input_per_1k: float = 0.00025

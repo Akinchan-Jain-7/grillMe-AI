@@ -158,8 +158,10 @@ async def chat_structured[M: BaseModel](
     feature: str,
     kind: ModelKind = "chat",
     user_id: uuid.UUID | None = None,
+    temperature: float | None = None,
 ) -> M:
-    """Ask the model for JSON matching `schema`. Invalid output is retried once."""
+    """Ask the model for JSON matching `schema`. Invalid output is retried once.
+    `temperature=None` uses the model default (some reasoning models accept no other)."""
     if _is_fake():
         responder = fake_responders.get(feature)
         if responder is None:
@@ -177,6 +179,7 @@ async def chat_structured[M: BaseModel](
                 model=model,
                 messages=messages,  # type: ignore[arg-type]
                 response_format=schema,
+                temperature=openai.omit if temperature is None else temperature,
             )
         )
         usage = response.usage
