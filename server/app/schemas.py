@@ -120,3 +120,51 @@ class HealthOut(BaseModel):
 class ReadyOut(BaseModel):
     status: Literal["ok", "degraded"]
     checks: dict[str, str]
+
+
+# --- resumes, jobs, matches --------------------------------------------------------------
+
+
+class ResumeOut(ResponseModel):
+    id: uuid.UUID
+    file_name: str
+    parsed: dict[str, Any]
+    created_at: datetime
+
+
+class ResumeDetail(ResumeOut):
+    raw_text: str
+
+
+class JobIn(RequestModel):
+    text: str = Field(min_length=50, max_length=15_000)
+    title: str | None = Field(default=None, max_length=200)
+    company: str | None = Field(default=None, max_length=200)
+
+
+class JobOut(ResponseModel):
+    id: uuid.UUID
+    title: str
+    company: str | None
+    parsed: dict[str, Any]
+    created_at: datetime
+
+
+class JobDetail(JobOut):
+    raw_text: str
+
+
+class MatchIn(RequestModel):
+    resume_id: uuid.UUID
+    jd_id: uuid.UUID
+
+
+class MatchOut(BaseModel):
+    id: uuid.UUID
+    resume_id: uuid.UUID
+    jd_id: uuid.UUID
+    score: int
+    matched_skills: list[str]
+    missing_skills: list[str]
+    summary: str
+    created_at: datetime
