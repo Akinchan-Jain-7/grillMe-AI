@@ -195,3 +195,37 @@ Documented, not built (brief §4):
 - **Vector search:** HNSW in pgvector is fine to millions of rows; beyond that, tune `ef_search`,
   partition by topic, or move vectors to a dedicated store.
 - **Hot interview rows:** one row lock per session is per user, so it doesn't contend across users.
+
+## D16. Where the web app keeps tokens
+
+- **Context:** the SPA and the API live on different origins (Vercel and Render), so a
+  first-party httpOnly cookie isn't available without a shared custom domain.
+- **Decision:** the access token (15 min) lives only in memory. The refresh token (7 days) lives
+  in `localStorage` and is rotated on every refresh; reusing an old one revokes every session
+  (server-side reuse detection). On a 401 the client refreshes once and retries, else logs out.
+- **Trade-off:** any script running on the page (XSS) could read the refresh token. Mitigations:
+  strict Content-Security-Policy (`script-src 'self'`), React escaping, no
+  `dangerouslySetInnerHTML` (an ESLint rule bans it), markdown rendered without raw HTML, and
+  rotation + reuse detection limits how long a stolen token is useful.
+- **Alternative for later:** serve app and API under one custom domain (`app.` and `api.`) and
+  move the refresh token into an `httpOnly; Secure; SameSite=Strict` cookie scoped to
+  `/api/v1/auth`. Scripts can't read it; CSRF risk stays low because only the refresh endpoint
+  reads the cookie and it returns tokens rather than performing actions.
+
+## D17. Frontend tooling choices
+
+- **TypeScript 5.9, not 7:** `create-vite` now installs TypeScript 7 (the native port), but
+  `typescript-eslint` (type-aware linting, required by the brief) supports TypeScript < 6.1 and
+  `openapi-typescript` declares `^5`. We pin `~5.9`; revisit when the linters support 7.
+- **ESLint instead of oxlint:** the Vite template switched to oxlint; the brief asks for
+  type-aware ESLint, which also lets us ban `dangerouslySetInnerHTML` with a rule.
+- **shadcn-style components written by hand:** a handful of small components on top of Radix
+  primitives (`components/ui/`), instead of running the shadcn CLI, so every file is short and
+  explainable.
+- **`GET /interviews/presets`:** added so the setup screen reads presets from the server
+  (single source: `knowledge/presets.json`) instead of duplicating them in the client.
+- **Client container:** static build served by unprivileged nginx (port 8080) with SPA fallback,
+  long-lived caching for hashed assets, and the security headers + CSP. nginx doesn't merge
+  `add_header` across levels, so cache rules use `expires` to keep the headers.
+- **Fresh tokens before first render:** after a reload, `main.tsx` refreshes the access token
+  once before rendering, so the first screen doesn't fire a burst of 401s.

@@ -10,8 +10,8 @@ Source of truth for where the build is. Updated at the end of every session.
 | 1 | Backend core + auth + system basics | `phase-1-backend-core` | ✅ merged (#15), `v0.1.0` |
 | 2 | Knowledge base + hybrid retrieval | `phase-2-retrieval` | ✅ merged (#20), `v0.2.0` |
 | 3 | Resume/JD parsing + match | `phase-3-parsing-match` | ✅ merged (#25), `v0.3.0` |
-| 4 | Interviewer agent + evaluator | `phase-4-interviewer` | 🟡 PR open |
-| 5 | Frontend core + MVP (local) | `phase-5-frontend-mvp` | ⚪ not started |
+| 4 | Interviewer agent + evaluator | `phase-4-interviewer` | ✅ merged (#30), `v0.4.0` |
+| 5 | Frontend core + MVP (local) | `phase-5-frontend-mvp` | 🟡 PR open |
 | 6 | Voice, practice, dashboard, settings, admin | `phase-6-features` | ⚪ not started |
 | 7 | Hardening + e2e | `phase-7-hardening` | ⚪ not started |
 | 8 | Evaluation | `phase-8-evaluation` | ⚪ not started |
@@ -20,31 +20,32 @@ Source of truth for where the build is. Updated at the end of every session.
 **Plan change (D6):** the owner decided to deploy only in Phase 9. Phases 1 and 5 are "done"
 when they work on the local Docker Compose stack.
 
-## Phase 4 — Interviewer agent + evaluator
+## Phase 5 — Frontend core + MVP (local)
 
-**Done when:** a full interview runs end to end via the API with the fake provider.
+**Done when:** the full journey (sign up → upload resume + JD → interview → report) works on the
+local stack (live deploy moved to Phase 9, D6).
 
 ### Plan
 
-- [x] LangGraph graph: plan → prepare_question; evaluate → decide → prepare_question | finish
-- [x] State persisted in `interview_sessions.state` in the same transaction; refresh re-sends the open question
-- [x] Plan: preset/type mix, JD gaps first, weak topics, 1-2 resume projects × deep-dive angles, difficulty curve; cached 24 h
-- [x] Questions: unseen bank question via hybrid retrieval (7-day + in-session exclusion) + 2 notes for citations
-- [x] SSE stream (`token`, `question`, `done`, `error`, `ping` every 15 s)
-- [x] Evaluator: clamped rubric, fixed weights (HR weighs STAR structure), hint −1, skip 0, citations filtered
-- [x] Follow-ups: overall < 6 and < 2 follow-ups per item
-- [x] Mastery updates (SM-2) and end-of-session report
-- [x] Row lock → 409 on double answer; idempotent finish; daily limit (IST) → 429
-- [x] Tests: decide table, planning, evaluator clamping + injection, SM-2, full preset interview, concurrency, refresh, hint/skip, deep-dive, limits, AI error event (97% coverage)
-- [x] Verified in the container: ingest inside the image, stream → answer → evaluation
-- [x] Docs: decisions D14-D15 (incl. scalability notes), `learn/phase-4.md`, `api.md`
-- [ ] PR green, squash-merge, tag `v0.4.0`
+- [x] Vite 8 + React 19 + TypeScript 5.9 strict, Tailwind 4, TanStack Query, React Router 8 (D17)
+- [x] Generated API client (`export_openapi.py` → `openapi.json` → `schema.d.ts`), refresh-on-401, single-flight refresh, SSE reader
+- [x] Design system: tokens (light/dark), Inter, button/card/inputs/badge/dialog/states, ScoreRing, SkillChip, Timer
+- [x] Pages: landing, register/login/forgot/reset, dashboard, setup (upload, JD, match ring, presets), interview room, report
+- [x] Server: `GET /interviews/presets`
+- [x] Client container (nginx, CSP, SPA fallback) + compose service
+- [x] CI: `client` job (ESLint type-aware, Prettier, tsc, Vitest, build) + `api-types` drift job; compose smoke hits the web app
+- [x] Verified in the browser: register → upload → JD → match 57 → HR interview → hint → answer → feedback → end → report; no horizontal overflow at 375 px; served by the container with CSP and no violations
+- [x] Docs: D16-D17, `learn/phase-5.md`, README quick start + screenshots
+- [ ] PR green, squash-merge, tag `v0.5.0`
 
 ### Decisions with trade-offs
 
-- **Agent state:** LangGraph checkpointer vs JSON in the session row. Picked the row (one source of truth).
-- **Streaming:** inside a graph node vs outside the graph. Picked outside (simpler nodes, resumable).
-- **Transport:** WebSocket vs SSE. Picked SSE (one-way is enough).
+- **Token storage:** memory + localStorage refresh (rotation) vs httpOnly cookie (needs shared domain). D16.
+- **State:** TanStack Query for server state vs a global store. Picked Query.
+
+## Phase 4 — Interviewer agent + evaluator ✅
+
+Merged in #30, tagged `v0.4.0`.
 
 ## Phase 3 — Resume/JD parsing + match ✅
 
@@ -60,9 +61,9 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## What's done
 
-- Phases 0-3 merged (`v0.0.0` - `v0.3.0`).
-- Phase 4 built and verified locally: all tests pass (97% coverage), ruff + mypy clean, a full
-  interview runs through the API and in the container.
+- Phases 0-4 merged (`v0.0.0` - `v0.4.0`).
+- Phase 5 built and verified: server tests pass, client lint/types/tests/build pass, the full
+  journey works in the browser against the Docker stack.
 
 ## Known issues
 
@@ -72,12 +73,11 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## Next steps
 
-1. Merge the Phase 4 PR on green CI, tag `v0.4.0`.
-2. Phase 5 on `phase-5-frontend-mvp`: React + TS (Vite, Tailwind, shadcn/ui), landing, auth
-   pages with token refresh, app shell, setup page (upload, JD, match ring, presets), interview
-   room (SSE, text answers, hint/skip, feedback cards), report page, generated API client
-   (`scripts/export_openapi.py` → `client/openapi.json` → `schema.d.ts`), client in compose + CI.
-   Done when the full journey works on the local stack (deploy moved to Phase 9, D6).
+1. Merge the Phase 5 PR on green CI, tag `v0.5.0`.
+2. Phase 6 on `phase-6-features`: voice answers (MediaRecorder → `/answer-audio`), practice mode
+   (`/practice/today`, SM-2 daily set), history page, dashboard charts (`/dashboard`), settings
+   (profile, password, export, delete with typed confirmation), admin usage page + re-ingest,
+   `scripts/seed_demo.py` + "Try demo".
 
 ## Run locally (PowerShell)
 
@@ -85,7 +85,7 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 git checkout main
 git pull
 Copy-Item .env.example .env   # first time only
-docker compose up --build     # API docs: http://127.0.0.1:8000/docs, Mailpit: http://127.0.0.1:8025
+docker compose up --build     # app: http://127.0.0.1:5173, API docs: :8000/docs, Mailpit: :8025
 docker compose exec server python -m scripts.ingest   # load the knowledge base (first time)
 ```
 
@@ -94,6 +94,22 @@ Load the knowledge base (from `server/`, with the stack running; free with `LLM_
 ```powershell
 uv run alembic upgrade head
 uv run python -m scripts.ingest
+```
+
+Client checks (from `client/`):
+
+```powershell
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run dev        # dev server on http://127.0.0.1:5173 (stop the compose client first)
+```
+
+After changing the API, regenerate the client types:
+
+```powershell
+cd server; uv run python -m scripts.export_openapi; cd ../client; npm run gen:api
 ```
 
 Server checks (from `server/`, needs `docker compose up -d db`):
