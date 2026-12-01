@@ -34,11 +34,10 @@ from app.main import app  # noqa: E402
 from app.services import cache  # noqa: E402
 
 
-def pytest_asyncio_loop_factories(config: Any, item: Any) -> dict[str, Any] | None:
-    """psycopg's async mode can't use Windows' default Proactor event loop."""
-    if sys.platform == "win32":
-        return {"selector": asyncio.SelectorEventLoop}
-    return None
+def pytest_asyncio_loop_factories(config: Any, item: Any) -> dict[str, Any]:
+    """Use a selector event loop everywhere. It's the default on Linux, and psycopg's async
+    mode can't use Windows' default Proactor loop."""
+    return {"selector": asyncio.SelectorEventLoop}
 
 
 def _create_test_database() -> None:
