@@ -188,6 +188,17 @@ class InterviewCreate(RequestModel):
     jd_id: uuid.UUID | None = None
 
 
+class PresetOut(BaseModel):
+    key: str
+    name: str
+    description: str
+    type: SessionType
+    role: str
+    num_questions: int
+    mix: dict[str, int]
+    topics: list[str]
+
+
 class Progress(BaseModel):
     phase: str
     question_number: int

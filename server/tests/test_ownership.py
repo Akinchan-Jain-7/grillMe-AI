@@ -75,6 +75,7 @@ ROUTES: list[Case] = [
     # interviews: the owner's interview has a question waiting for an answer
     Case("POST", "/interviews", CREATE, body=lambda _: {"type": "hr", "num_questions": 1}),
     Case("GET", "/interviews", SELF),
+    Case("GET", "/interviews/presets", SELF),
     Case("GET", "/interviews/{interview_id}", OWNER_ONLY),
     Case("GET", "/interviews/{interview_id}/stream", OWNER_ONLY),
     Case("POST", "/interviews/{interview_id}/answer", OWNER_ONLY, body=lambda _: {"text": "hi"}),
