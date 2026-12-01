@@ -72,6 +72,58 @@ jobs:
       - name: Coverage on services >= 80%
         run: uv run coverage report --include="app/services/*" --fail-under=80
 
+  # Web app: lint, format, types, unit tests, production build.
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: ESLint (type-aware)
+        run: npm run lint
+      - name: Prettier check
+        run: npm run format:check
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests (Vitest)
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  # The client's API types must match the server's OpenAPI schema (no drift).
+  api-types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Export OpenAPI from the server
+        working-directory: server
+        run: uv sync --frozen && uv run python -m scripts.export_openapi
+      - name: Regenerate TypeScript types
+        working-directory: client
+        run: npm ci && npm run gen:api
+      - name: Fail on drift
+        run: |
+          git diff --exit-code -- client/openapi.json client/src/lib/schema.d.ts || {
+            echo "::error::API types are out of date. Run export_openapi (server) and npm run gen:api (client), then commit."
+            exit 1
+          }
+
   # The API image builds (multi-stage, non-root).
   server-image:
     runs-on: ubuntu-latest
@@ -93,6 +145,7 @@ jobs:
         run: |
           curl -fsS http://127.0.0.1:8000/api/v1/health
           curl -fsS http://127.0.0.1:8000/api/v1/ready
+          curl -fsS http://127.0.0.1:5173/ | grep -q "GrillMe AI"
           docker compose exec -T db psql -U grillme -d grillme -c "SELECT version_num FROM alembic_version;"
       - name: Show status
         if: always()
