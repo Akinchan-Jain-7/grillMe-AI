@@ -32,7 +32,7 @@ Source of truth for where the build is. Updated at the end of every session.
 - [x] PR template
 - [x] README skeleton, `docs/PROGRESS.md`, first `docs/decisions.md` entries, `docs/learn/phase-0.md`
 - [x] Verified locally: `docker compose --profile redis up --wait` → all healthy, `CREATE EXTENSION vector` works
-- [ ] GitHub hygiene: description, topics, milestones per phase, issues (needs `gh auth login`)
+- [x] GitHub hygiene: description, topics, milestones per phase, issues
 - [ ] Open PR, CI green, squash-merge, tag `v0.0.0`
 
 ### Decisions with trade-offs
@@ -50,16 +50,13 @@ Source of truth for where the build is. Updated at the end of every session.
 
 ## Known issues
 
-- `gh` CLI is installed but not logged in, so PRs/milestones/issues/merge wait on the owner
-  running `gh auth login`.
 - Ports 5432/6379 on the owner's laptop are used by another project, so GrillMe defaults to
   5433 (Postgres) and 6380 (Redis). Override with `POSTGRES_PORT` / `REDIS_PORT` in `.env`.
 
 ## Next steps
 
-1. Owner runs `gh auth login`.
-2. Set repo description/topics, create milestones + Phase 0/1 issues, open the Phase 0 PR.
-3. Merge on green CI, tag `v0.0.0`, start Phase 1 on `phase-1-backend-core`.
+1. Merge the Phase 0 PR on green CI, tag `v0.0.0`.
+2. Start Phase 1 on `phase-1-backend-core` (issues #5-#13).
 
 ## Run locally (PowerShell)
 
