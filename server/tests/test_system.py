@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 from starlette.types import Receive, Scope, Send
 
-from app.config import Settings
+from app.config import DEFAULT_JWT_SECRET, Settings
 from app.middleware import BodySizeLimitMiddleware, JsonFormatter, request_id_var
 from app.services import cache
 
@@ -112,7 +112,7 @@ async def test_json_log_line_has_request_id() -> None:
 
 async def test_prod_refuses_default_or_weak_jwt_secret() -> None:
     with pytest.raises(ValidationError):
-        Settings(app_env="prod", jwt_secret="change-me-in-production")
+        Settings(app_env="prod", jwt_secret=DEFAULT_JWT_SECRET)
     with pytest.raises(ValidationError):
         Settings(app_env="prod", jwt_secret="short")
     with pytest.raises(ValidationError):

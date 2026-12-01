@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_JWT_SECRET = "change-me-in-production"
+DEFAULT_JWT_SECRET = "change-me-in-production-use-a-long-random-value"
 
 
 class Settings(BaseSettings):

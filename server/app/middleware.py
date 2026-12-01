@@ -47,6 +47,11 @@ def setup_logging(level: int = logging.INFO) -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(level)
+    # uvicorn's server/startup logs go through the same JSON handler.
+    for name in ("uvicorn", "uvicorn.error"):
+        uv_logger = logging.getLogger(name)
+        uv_logger.handlers = []
+        uv_logger.propagate = True
     # uvicorn's own access log would duplicate ours (and has no request id).
     logging.getLogger("uvicorn.access").disabled = True
 
