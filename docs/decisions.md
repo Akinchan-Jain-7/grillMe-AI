@@ -101,3 +101,40 @@ One section per decision: context, decision, alternatives, consequences. Newest 
   and the test suite use a Selector loop on Windows. Inside Docker (Linux) nothing changes.
 - Coverage is configured with `concurrency = ["greenlet", "thread"]` because SQLAlchemy async
   runs DB calls in greenlets; without it, lines after `await` look uncovered.
+
+## D10. Knowledge chunks follow the notes' sections (smaller than 300-500 tokens)
+
+- **Context:** the brief suggests chunks of about 300-500 tokens. Our notes are written with
+  one focused idea per `## ` section, and those sections come out at roughly 90-250 tokens.
+- **Decision:** one chunk per section, split further only above 500 tokens. Small sections are
+  not merged with their neighbours.
+- **Alternatives:** merge neighbouring sections up to ~400 tokens (fewer, broader chunks).
+- **Consequences:** each citation points at one precise section, and the ideal-answer outline
+  can cite exactly what it used. Phase 8 eval measures Recall@5 / MRR; if merged chunks score
+  better, we change `MAX_CHUNK_TOKENS` / merging and re-ingest (one command).
+
+## D11. Stable `ref` ids for knowledge rows
+
+- **Context:** UUIDs change whenever rows are recreated, but citations, the eval set and the
+  "already asked" filter need ids that survive re-ingest.
+- **Decision:** every chunk has `ref = "<topic>/<heading-slug>"` and every question has a
+  hand-written `ref` (`"dbms-004"`), both unique. Ingest upserts by `ref` and compares a
+  content hash, so unchanged rows are never re-embedded.
+- **Consequences:** `content_hash` is no longer unique (the `ref` is the key). Renaming a
+  heading creates a new chunk and deletes the old one, which is the right behaviour.
+
+## D12. Retrieval details
+
+- **Full-text query uses OR, not AND:** `plainto_tsquery` ANDs every word, so a full natural
+  question almost never matches. We OR the stemmed terms and rank with `ts_rank_cd`.
+- **What is cached:** the final ranked list (up to 20 hits, after RRF and MMR) per
+  `kb_version + kind + mode + query + filters`, for 1 hour. The per-user "asked in the last
+  7 days" filter is applied after reading the cache, so cached entries never contain or depend
+  on one user's history (brief §8.4).
+- **MMR orders the whole candidate list** (not only the top k), so removing excluded items from
+  a cached list still leaves a sensibly diverse order.
+- **Fake embeddings ignore stopwords**, otherwise words like "what" and "is" dominate the
+  bag-of-words vectors and local demos retrieve unrelated sections. Real embeddings are used
+  for every measured number.
+- **Eval-driven:** `mode` (`vector`, `fts`, `hybrid`, `hybrid_mmr`) exists so Phase 8 can
+  measure each stage; a stage is kept only if it helps.

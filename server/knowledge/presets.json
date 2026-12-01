@@ -1,0 +1,62 @@
+[
+  {
+    "key": "sde1-product",
+    "name": "SDE-1 — product company",
+    "description": "DSA-heavy technical round with core CS, one project deep-dive and a behavioural close.",
+    "type": "mixed",
+    "role": "Software Engineer (SDE-1)",
+    "role_tag": "sde",
+    "num_questions": 8,
+    "mix": {"technical": 5, "project": 2, "hr": 1},
+    "topics": ["dsa", "dbms", "os", "cn", "oop", "system-design"],
+    "difficulty_curve": ["easy", "medium", "medium", "medium", "hard", "hard", "medium", "easy"]
+  },
+  {
+    "key": "service-technical",
+    "name": "Service company technical round",
+    "description": "Fundamentals-first round: OOP, DBMS, OS, networks and your projects.",
+    "type": "technical",
+    "role": "Associate Software Engineer",
+    "role_tag": "service",
+    "num_questions": 6,
+    "mix": {"technical": 5, "project": 1, "hr": 0},
+    "topics": ["oop", "dbms", "os", "cn", "python", "javascript-web"],
+    "difficulty_curve": ["easy", "easy", "medium", "medium", "medium", "easy"]
+  },
+  {
+    "key": "ai-ml-engineer",
+    "name": "AI/ML engineer",
+    "description": "ML fundamentals, LLM and RAG questions, Python, and a deep-dive into your ML project.",
+    "type": "mixed",
+    "role": "AI/ML Engineer",
+    "role_tag": "ai-ml",
+    "num_questions": 8,
+    "mix": {"technical": 5, "project": 2, "hr": 1},
+    "topics": ["ml-basics", "python", "dsa", "system-design"],
+    "difficulty_curve": ["easy", "medium", "medium", "hard", "hard", "medium", "medium", "easy"]
+  },
+  {
+    "key": "data-analyst",
+    "name": "Data analyst",
+    "description": "SQL and DBMS, statistics and ML basics, Python for data, and one behavioural question.",
+    "type": "mixed",
+    "role": "Data Analyst",
+    "role_tag": "data",
+    "num_questions": 6,
+    "mix": {"technical": 4, "project": 1, "hr": 1},
+    "topics": ["dbms", "ml-basics", "python"],
+    "difficulty_curve": ["easy", "medium", "medium", "medium", "easy", "easy"]
+  },
+  {
+    "key": "hr-round",
+    "name": "HR round",
+    "description": "Behavioural questions answered with STAR: teamwork, conflict, failure, motivation.",
+    "type": "hr",
+    "role": "Any role",
+    "role_tag": "hr",
+    "num_questions": 5,
+    "mix": {"technical": 0, "project": 0, "hr": 5},
+    "topics": ["hr-behavioural"],
+    "difficulty_curve": ["easy", "easy", "medium", "medium", "medium"]
+  }
+]
