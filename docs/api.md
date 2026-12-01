@@ -41,6 +41,23 @@ Conventions:
 | POST `/matches` | owner of both | `{resume_id, jd_id}`; score 0-100, matched/missing skills, 3-line summary; same pair returns the same match (cached) |
 | GET `/matches/{id}` | owner | |
 
+## Interviews (Phase 4)
+
+| Method & path | Auth | Notes |
+|---|---|---|
+| POST `/interviews` | user | `{preset}` or `{type, role, difficulty, num_questions}`, optional `resume_id`, `jd_id`; plans the questions; 429 + `Retry-After` over the daily limit; 422 for deep-dive without resume projects |
+| GET `/interviews` | user | paginated, newest first |
+| GET `/interviews/{id}` | owner | progress + turns so far |
+| GET `/interviews/{id}/stream` | owner | **SSE**: `token`... then `question` `{turn_id, index, question, is_followup, progress}`, then `done`; `error` if the AI fails; `ping` every 15 s when idle; re-sends the open question after a refresh |
+| POST `/interviews/{id}/answer` | owner | `{text}` (1-6000 chars) → `{evaluation: {overall, scores, feedback, ideal_answer, citations}, status, progress}`; 409 if already answered; 30/min per user |
+| POST `/interviews/{id}/skip` | owner | scores 0, never triggers a follow-up |
+| POST `/interviews/{id}/hint` | owner | one hint per question (−1 point); 409 for a second hint |
+| POST `/interviews/{id}/finish` | owner | idempotent; returns the report |
+| GET `/interviews/{id}/report` | owner | 409 until finished |
+
+Typical client loop: `POST /interviews` → `GET /stream` → `POST /answer` → `GET /stream` → ... until
+`status` is `finished` → `GET /report`.
+
 The demo account (`is_demo`) cannot change its profile or password or delete itself (403).
 
-The rest of the API (interviews, practice, dashboard, admin) arrives in Phases 4-6; see `CLAUDE.md` §7 for the full plan.
+The rest of the API (practice, dashboard, admin) arrives in Phase 6; see `CLAUDE.md` §7 for the full plan.
