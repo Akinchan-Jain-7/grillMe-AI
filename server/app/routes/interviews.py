@@ -23,6 +23,7 @@ from app.schemas import (
     InterviewDetail,
     InterviewOut,
     Page,
+    PresetOut,
     Progress,
     ReportOut,
     TurnOut,
@@ -58,6 +59,12 @@ async def create_interview(body: InterviewCreate, user: CurrentUser, db: DB) -> 
     except InterviewError as exc:
         raise _http(exc) from None
     return await _detail(db, session)
+
+
+@router.get("/presets")
+async def list_presets(_: CurrentUser) -> list[PresetOut]:
+    """The interview presets from knowledge/presets.json, for the setup screen."""
+    return [PresetOut.model_validate(p) for p in interviewer.load_presets().values()]
 
 
 @router.get("")

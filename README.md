@@ -49,10 +49,22 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-This starts Postgres + pgvector (`127.0.0.1:5433`), Mailpit (inbox at
-http://127.0.0.1:8025) and the API, which runs its migrations on start. Open
-**http://127.0.0.1:8000/docs** to register, log in and try the endpoints. Add
-`--profile redis` to also start Redis on `127.0.0.1:6380`. The web app joins in Phase 5.
+This starts the whole stack: the web app at **http://127.0.0.1:5173**, the API (Swagger UI at
+http://127.0.0.1:8000/docs), Postgres + pgvector (`127.0.0.1:5433`) and Mailpit (inbox at
+http://127.0.0.1:8025). Load the knowledge base once:
+
+```powershell
+docker compose exec server python -m scripts.ingest
+```
+
+Then sign up in the web app, upload a resume, paste a job description and start an interview.
+Everything runs with the free `fake` AI provider unless you set `LLM_PROVIDER=openai`.
+
+## Screenshots
+
+| Match and skill gaps | Report |
+|---|---|
+| ![Setup and match](docs/assets/setup-match.jpg) | ![Report](docs/assets/report.jpg) |
 
 ## Project docs
 
