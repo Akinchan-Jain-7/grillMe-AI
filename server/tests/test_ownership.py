@@ -72,6 +72,16 @@ ROUTES: list[Case] = [
         body=lambda c: {"resume_id": c["resume_id"], "jd_id": c["jd_id"]},
     ),
     Case("GET", "/matches/{match_id}", OWNER_ONLY),
+    # interviews: the owner's interview has a question waiting for an answer
+    Case("POST", "/interviews", CREATE, body=lambda _: {"type": "hr", "num_questions": 1}),
+    Case("GET", "/interviews", SELF),
+    Case("GET", "/interviews/{interview_id}", OWNER_ONLY),
+    Case("GET", "/interviews/{interview_id}/stream", OWNER_ONLY),
+    Case("POST", "/interviews/{interview_id}/answer", OWNER_ONLY, body=lambda _: {"text": "hi"}),
+    Case("POST", "/interviews/{interview_id}/skip", OWNER_ONLY),
+    Case("POST", "/interviews/{interview_id}/hint", OWNER_ONLY),
+    Case("POST", "/interviews/{interview_id}/finish", OWNER_ONLY),
+    Case("GET", "/interviews/{interview_id}/report", {**OWNER_ONLY, "owner": 409}),  # not done
 ]
 
 
@@ -101,7 +111,16 @@ async def callers(client: httpx.AsyncClient, db: AsyncSession) -> dict[Role, Cal
     job = (await client.post("/jobs", headers=oh, json={"text": JD_TEXT})).json()
     pair = {"resume_id": resume["id"], "jd_id": job["id"]}
     match = (await client.post("/matches", headers=oh, json=pair)).json()
-    ctx: dict[str, Any] = {**pair, "job_id": job["id"], "match_id": match["id"]}
+    interview = (
+        await client.post("/interviews", headers=oh, json={"type": "hr", "num_questions": 2})
+    ).json()
+    await client.get(f"/interviews/{interview['id']}/stream", headers=oh)  # ask question 1
+    ctx: dict[str, Any] = {
+        **pair,
+        "job_id": job["id"],
+        "match_id": match["id"],
+        "interview_id": interview["id"],
+    }
 
     def make(headers: dict[str, str]) -> Caller:
         async def call(case: Case) -> httpx.Response:
