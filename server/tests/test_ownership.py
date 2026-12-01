@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.main import API_PREFIX, app
 from tests.conftest import PASSWORD, bearer, make_admin, register
+from tests.samples import JD_TEXT, make_pdf
 
 Role = str  # "anonymous" | "other" | "owner" | "admin"
 
@@ -30,6 +31,8 @@ class Case:
 
 PUBLIC = {"anonymous": 200, "other": 200, "owner": 200, "admin": 200}
 SELF = {"anonymous": 401, "other": 200, "owner": 200, "admin": 200}
+CREATE = {"anonymous": 401, "other": 201, "owner": 201, "admin": 201}
+OWNER_ONLY = {"anonymous": 401, "other": 404, "owner": 200, "admin": 404}
 
 ROUTES: list[Case] = [
     Case("GET", "/health", PUBLIC),
@@ -52,6 +55,23 @@ ROUTES: list[Case] = [
     ),
     Case("GET", "/users/me/export", SELF),
     Case("DELETE", "/users/me", {"anonymous": 401, "other": 204, "owner": 204, "admin": 204}),
+    # creating and listing: everyone signed in works on their own data
+    Case("POST", "/resumes", CREATE, tags={"upload"}),
+    Case("GET", "/resumes", SELF),
+    Case("POST", "/jobs", CREATE, body=lambda _: {"text": JD_TEXT}),
+    Case("GET", "/jobs", SELF),
+    # someone else's resource is 404 for everyone but its owner (admins included)
+    Case("GET", "/resumes/{resume_id}", OWNER_ONLY),
+    Case("DELETE", "/resumes/{resume_id}", {**OWNER_ONLY, "owner": 204}),
+    Case("GET", "/jobs/{job_id}", OWNER_ONLY),
+    Case("DELETE", "/jobs/{job_id}", {**OWNER_ONLY, "owner": 204}),
+    Case(
+        "POST",
+        "/matches",
+        OWNER_ONLY,
+        body=lambda c: {"resume_id": c["resume_id"], "jd_id": c["jd_id"]},
+    ),
+    Case("GET", "/matches/{match_id}", OWNER_ONLY),
 ]
 
 
@@ -74,10 +94,20 @@ async def callers(client: httpx.AsyncClient, db: AsyncSession) -> dict[Role, Cal
     other = await register(client, "other@example.com", "Other")
     admin = await register(client, "admin@example.com", "Admin")
     await make_admin(db, "admin@example.com")
-    ctx: dict[str, Any] = {}  # ids of owner's resources, filled by later phases
+    # The owner's resources that the id-based routes point at.
+    oh = bearer(owner)
+    files = {"file": ("cv.pdf", make_pdf(), "application/pdf")}
+    resume = (await client.post("/resumes", headers=oh, files=files)).json()
+    job = (await client.post("/jobs", headers=oh, json={"text": JD_TEXT})).json()
+    pair = {"resume_id": resume["id"], "jd_id": job["id"]}
+    match = (await client.post("/matches", headers=oh, json=pair)).json()
+    ctx: dict[str, Any] = {**pair, "job_id": job["id"], "match_id": match["id"]}
 
     def make(headers: dict[str, str]) -> Caller:
         async def call(case: Case) -> httpx.Response:
+            if "upload" in case.tags:
+                upload = {"file": ("cv.pdf", make_pdf(), "application/pdf")}
+                return await client.post(case.path, headers=headers, files=upload)
             body = case.body(ctx) if case.body else None
             return await client.request(
                 case.method, case.path.format(**ctx), headers=headers, json=body

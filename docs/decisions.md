@@ -138,3 +138,20 @@ One section per decision: context, decision, alternatives, consequences. Newest 
   for every measured number.
 - **Eval-driven:** `mode` (`vector`, `fts`, `hybrid`, `hybrid_mmr`) exists so Phase 8 can
   measure each stage; a stage is kept only if it helps.
+
+## D13. Parsing and matching details
+
+- **Wrong file type is 415, too big is 413:** the type check uses magic bytes (`%PDF-`, or a
+  ZIP containing `word/document.xml` for DOCX), never the file name or Content-Type header.
+  Scanned (image-only) PDFs are rejected with a clear message; OCR is out of scope.
+- **Skills are normalised twice:** the LLM output is passed through `normalise_all`
+  (lower-case + synonyms + de-dupe), so "K8s", "Kubernetes" and "kubernetes" all match.
+- **Fake parser:** with `LLM_PROVIDER=fake`, a keyword parser (known-skills vocabulary,
+  "Projects:" / "Experience:" bullet sections, "Nice to have" split for JDs) replaces the LLM.
+  It is only for tests and offline demos; real parsing quality is measured with the real model.
+- **Match cache holds the whole result:** `match:<resume_id>:<jd_id>` stores the serialized
+  match (no TTL). A pair can only belong to one user (ownership is checked before the lookup),
+  so the entry never mixes users. Deleting a resume or JD deletes its cache entries first.
+- **Admins see only their own documents:** the roles table gives admins usage stats and
+  re-ingest, not access to other users' resumes, so admin requests for another user's
+  resume get 404 like everyone else.

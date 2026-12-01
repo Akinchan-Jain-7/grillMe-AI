@@ -10,7 +10,7 @@ Conventions:
 - Lists (from Phase 3) take `limit` (1-100, default 20) and `offset`, and return
   `{items, total, limit, offset}`.
 
-## Implemented so far (Phase 1)
+## Auth and account (Phase 1)
 
 | Method & path | Auth | Notes |
 |---|---|---|
@@ -28,7 +28,19 @@ Conventions:
 | GET `/users/me/export` | user | all your data as JSON |
 | DELETE `/users/me` | user | deletes the account and everything it owns |
 
+## Resumes, jobs, matches (Phase 3)
+
+| Method & path | Auth | Notes |
+|---|---|---|
+| POST `/resumes` | user | multipart `file`; PDF/DOCX by magic bytes (else 415), max 5 MB (413); 201 with parsed skills/projects/experience/education |
+| GET `/resumes` | user | paginated, newest first, without `raw_text` |
+| GET `/resumes/{id}` | owner | includes `raw_text`; anyone else gets 404 |
+| DELETE `/resumes/{id}` | owner | also deletes its matches |
+| POST `/jobs` | user | `{text (50-15000 chars), title?, company?}`; 201 with required / nice-to-have skills |
+| GET `/jobs`, GET/DELETE `/jobs/{id}` | owner | same pattern as resumes |
+| POST `/matches` | owner of both | `{resume_id, jd_id}`; score 0-100, matched/missing skills, 3-line summary; same pair returns the same match (cached) |
+| GET `/matches/{id}` | owner | |
+
 The demo account (`is_demo`) cannot change its profile or password or delete itself (403).
 
-The rest of the API (resumes, jobs, matches, interviews, practice, dashboard, admin) arrives in
-Phases 2-6; see `CLAUDE.md` §7 for the full plan.
+The rest of the API (interviews, practice, dashboard, admin) arrives in Phases 4-6; see `CLAUDE.md` §7 for the full plan.

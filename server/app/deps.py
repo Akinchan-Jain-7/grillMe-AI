@@ -3,15 +3,17 @@
 import logging
 import math
 import time
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from limits import parse
 from limits.aio.strategies import FixedWindowRateLimiter
 from limits.storage import storage_from_string
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -152,3 +154,20 @@ def pagination(
 
 
 PageParams = Annotated[Pagination, Depends(pagination)]
+
+
+async def paginate[M](db: AsyncSession, stmt: Select[M], page: Pagination) -> tuple[list[M], int]:
+    """Run `stmt` with LIMIT/OFFSET and also return the total row count."""
+    total = await db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+    rows = await db.scalars(stmt.limit(page.limit).offset(page.offset))
+    return list(rows), int(total or 0)
+
+
+async def get_owned[M](db: AsyncSession, model: type[M], item_id: uuid.UUID, user: User) -> M:
+    """Load a row owned by `user`, or 404. Another user's id also gives 404 (not 403), so
+    the API never reveals that someone else's item exists."""
+    table: Any = model
+    row = await db.scalar(select(table).where(table.id == item_id, table.user_id == user.id))
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    return row  # type: ignore[no-any-return]

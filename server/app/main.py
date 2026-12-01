@@ -15,7 +15,7 @@ from app.middleware import (
     SecurityHeadersMiddleware,
     setup_logging,
 )
-from app.routes import auth, system, users
+from app.routes import auth, jobs, matches, resumes, system, users
 from app.services.llm import LLMError
 
 API_PREFIX = "/api/v1"
@@ -46,7 +46,14 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_prod)
     app.add_middleware(RequestContextMiddleware)
 
-    for router in (system.router, auth.router, users.router):
+    for router in (
+        system.router,
+        auth.router,
+        users.router,
+        resumes.router,
+        jobs.router,
+        matches.router,
+    ):
         app.include_router(router, prefix=API_PREFIX)
 
     @app.exception_handler(LLMError)
