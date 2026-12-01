@@ -1,5 +1,8 @@
 """Test setup: a real Postgres + pgvector database (`grillme_test`), fake AI provider,
-in-memory cache, and every table emptied after each test."""
+in-memory cache, and every table emptied after each test.
+
+All tests are `async def` (even ones that don't await) because the autouse cleanup fixture
+is async and runs on the test's event loop."""
 
 import asyncio
 import os
