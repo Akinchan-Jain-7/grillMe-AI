@@ -46,17 +46,19 @@ Needs Docker Desktop. Commands are PowerShell.
 git clone https://github.com/Akinchan-Jain-7/grillMe-AI.git
 cd grillMe-AI
 Copy-Item .env.example .env
-docker compose up
+docker compose up --build
 ```
 
-Today this starts Postgres + pgvector (`127.0.0.1:5433`) and Mailpit (UI at
-http://127.0.0.1:8025). Add `--profile redis` to also start Redis on `127.0.0.1:6380`.
-The API joins in Phase 1 and the web app in Phase 5.
+This starts Postgres + pgvector (`127.0.0.1:5433`), Mailpit (inbox at
+http://127.0.0.1:8025) and the API, which runs its migrations on start. Open
+**http://127.0.0.1:8000/docs** to register, log in and try the endpoints. Add
+`--profile redis` to also start Redis on `127.0.0.1:6380`. The web app joins in Phase 5.
 
 ## Project docs
 
 - [Progress and plan](docs/PROGRESS.md)
 - [Design decisions](docs/decisions.md)
+- [Architecture](docs/architecture.md) · [Database](docs/database.md) · [API](docs/api.md)
 - [Study guides per phase](docs/learn/)
 
 ## License

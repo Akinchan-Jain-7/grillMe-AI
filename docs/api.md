@@ -1,0 +1,34 @@
+# API
+
+Base URL: `/api/v1`. Interactive docs (Swagger UI): `http://127.0.0.1:8000/docs`.
+
+Conventions:
+- Auth: `Authorization: Bearer <access_token>` (15 min). Renew with `POST /auth/refresh`.
+- Request bodies reject unknown fields (422). Validation errors never echo your input back.
+- Errors are `{"detail": "..."}` with 401 / 403 / 404 / 409 / 413 / 422 / 429 / 503.
+- Every response carries `X-Request-ID` (yours is kept if it matches `[A-Za-z0-9._-]{1,64}`).
+- Lists (from Phase 3) take `limit` (1-100, default 20) and `offset`, and return
+  `{items, total, limit, offset}`.
+
+## Implemented so far (Phase 1)
+
+| Method & path | Auth | Notes |
+|---|---|---|
+| GET `/health` | public | liveness, no DB access |
+| GET `/ready` | public | DB (and Redis if configured); 503 when degraded |
+| POST `/auth/register` | public | 201 + token pair; 409 if email exists; 5/hour per IP |
+| POST `/auth/login` | public | same 401 for every failure; 10/min per IP + 5/min per email |
+| POST `/auth/refresh` | public | single-use rotation; reusing an old token revokes all sessions |
+| POST `/auth/logout` | public | revokes the given refresh token; always 204 |
+| POST `/auth/forgot-password` | public | always 202; email with a 30-min single-use link; 3/hour per email |
+| POST `/auth/reset-password` | public | 202 on success, 400 if the link is invalid, expired or used; logs out all devices |
+| GET `/users/me` | user | |
+| PATCH `/users/me` | user | `{full_name}` |
+| POST `/users/me/password` | user | needs current password; logs out other devices |
+| GET `/users/me/export` | user | all your data as JSON |
+| DELETE `/users/me` | user | deletes the account and everything it owns |
+
+The demo account (`is_demo`) cannot change its profile or password or delete itself (403).
+
+The rest of the API (resumes, jobs, matches, interviews, practice, dashboard, admin) arrives in
+Phases 2-6; see `CLAUDE.md` §7 for the full plan.
