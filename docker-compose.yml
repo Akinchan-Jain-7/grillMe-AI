@@ -1,7 +1,8 @@
 # Local development stack.
-#   docker compose up                    -> postgres (pgvector) + mailpit
+#   docker compose up --build            -> postgres (pgvector) + mailpit + API (server)
 #   docker compose --profile redis up    -> also starts redis
-# The API (server) joins in Phase 1 and the web client (client) in Phase 5.
+# API docs: http://127.0.0.1:8000/docs   Mailpit inbox: http://127.0.0.1:8025
+# The web client (client) joins in Phase 5.
 name: grillme
 
 services:
@@ -31,6 +32,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  server:
+    build: ./server
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the compose network services talk to each other by name.
+      DATABASE_URL: postgresql+psycopg://grillme:grillme@db:5432/grillme
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      REDIS_URL: ${COMPOSE_REDIS_URL:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
 
   redis:
     image: redis:8-alpine

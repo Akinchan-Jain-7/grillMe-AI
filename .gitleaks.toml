@@ -10,4 +10,5 @@ description = "Documented local-dev placeholders"
 regexes = [
   '''change-me-in-production''',
   '''change-me-demo''',
+  '''test-secret-that-is-long-enough-for-hs256''',  # test-only JWT secret
 ]

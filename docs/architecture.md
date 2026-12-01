@@ -1,0 +1,33 @@
+# Architecture
+
+```
+Browser (React SPA)               <- Phase 5
+   |  REST (JSON) + SSE
+   v
+FastAPI  (server/app)
+   |- middleware.py  request id + JSON access log -> security headers -> CORS -> body limit
+   |- routes/        thin: validate -> auth/ownership -> call service -> response schema
+   |- deps.py        DB session, current_user (loaded from DB every request), admin, rate limits
+   |- security.py    argon2id, JWT (HS256 pinned), refresh rotation, reset tokens
+   |- services/      business logic as plain async functions
+   |    |- llm.py    the only code that calls the AI provider (openai | fake)
+   |    |- speech.py speech-to-text (openai | fake)
+   |    |- cache.py  Redis or in-memory, fail-open
+   |    `- mail.py   SMTP (Mailpit locally)
+   v
+PostgreSQL + pgvector
+```
+
+Request lifecycle for `GET /api/v1/users/me`:
+
+1. `RequestContextMiddleware` assigns a request id and starts a timer.
+2. `SecurityHeadersMiddleware` adds nosniff / frame DENY / CSP to the response.
+3. CORS checks the `Origin` against `CORS_ORIGINS`; the body-size middleware enforces the limit.
+4. FastAPI resolves dependencies: `get_db` opens a session, `current_user` decodes the access
+   token (algorithm pinned, type must be `access`) and loads the user row; inactive means 401.
+5. The route returns a Pydantic schema; one JSON access-log line is written with the request
+   id, status and duration (never bodies or query strings).
+
+Design rules: routes are thin, services own transactions (they call `commit()`), the API holds
+no state between requests (Redis is required only when running several instances), and every
+external AI call goes through `services/llm.py` with timeouts, retries and usage logging.
