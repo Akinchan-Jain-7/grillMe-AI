@@ -153,10 +153,13 @@ class KnowledgeChunk(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
+    # Stable, human-readable id ("dbms/indexes-and-query-performance") that survives
+    # re-ingest, used for citations and the retrieval eval set.
+    ref: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
     topic: Mapped[str] = mapped_column(String(80), nullable=False)
     source: Mapped[str] = mapped_column(String(300), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBED_DIM), nullable=False)
     tsv: Mapped[str] = mapped_column(
         TSVECTOR, Computed("to_tsvector('english', content)", persisted=True)
@@ -180,12 +183,13 @@ class Question(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
+    ref: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)  # "dbms-004"
     topic: Mapped[str] = mapped_column(String(80), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(10), nullable=False)
     role_tags: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}")
     text: Mapped[str] = mapped_column(Text, nullable=False)
     key_points: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}")
-    content_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBED_DIM), nullable=False)
     tsv: Mapped[str] = mapped_column(
         TSVECTOR, Computed("to_tsvector('english', text)", persisted=True)
