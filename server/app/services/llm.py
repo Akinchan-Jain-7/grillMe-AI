@@ -261,13 +261,66 @@ async def chat_stream(
 # --- embeddings --------------------------------------------------------------------------
 
 
+_FAKE_STOPWORDS = frozenset(
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "can",
+        "do",
+        "does",
+        "for",
+        "from",
+        "has",
+        "have",
+        "how",
+        "i",
+        "in",
+        "is",
+        "it",
+        "its",
+        "of",
+        "on",
+        "or",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "this",
+        "to",
+        "was",
+        "we",
+        "what",
+        "when",
+        "where",
+        "which",
+        "while",
+        "who",
+        "why",
+        "will",
+        "with",
+        "you",
+        "your",
+    ]
+)
+
+
 def fake_embedding(text: str, dim: int | None = None) -> list[float]:
-    """Deterministic bag-of-words vector: each word adds +/-1 to a hashed dimension, then
-    the vector is L2-normalised. Texts sharing words get high cosine similarity, which
-    makes retrieval tests meaningful without any API."""
+    """Deterministic bag-of-words vector: each non-stopword adds +/-1 to a hashed dimension,
+    then the vector is L2-normalised. Texts sharing words get high cosine similarity, which
+    makes retrieval tests and local demos meaningful without any API."""
     dim = dim or get_settings().embed_dimensions
     vec = [0.0] * dim
-    for word in re.findall(r"[a-z0-9]+", text.lower()):
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    for word in (w for w in words if w not in _FAKE_STOPWORDS):
         h = int.from_bytes(hashlib.sha256(word.encode()).digest()[:8], "big")
         vec[h % dim] += 1.0 if (h >> 32) & 1 else -1.0
     norm = math.sqrt(sum(v * v for v in vec))
