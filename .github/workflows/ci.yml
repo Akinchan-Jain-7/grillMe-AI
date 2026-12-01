@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+
+jobs:
+  # Scans the full git history for committed secrets.
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Scan history
+        run: gitleaks git --config .gitleaks.toml --redact --verbose .
+
+  # Proves the local stack in docker-compose.yml starts and becomes healthy.
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate compose file
+        run: docker compose --profile redis config --quiet
+      - name: Start stack and wait for healthchecks
+        run: docker compose --profile redis up --detach --wait --wait-timeout 120
+      - name: Check pgvector is available
+        run: docker compose exec -T db psql -U grillme -d grillme -c "CREATE EXTENSION IF NOT EXISTS vector;"
+      - name: Show status
+        if: always()
+        run: docker compose --profile redis ps
+      - name: Stop stack
+        if: always()
+        run: docker compose --profile redis down --volumes

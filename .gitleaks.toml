@@ -1,0 +1,13 @@
+# gitleaks config: use the built-in rules, plus a small allowlist for documented
+# placeholder values that are safe by design.
+title = "GrillMe AI gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented local-dev placeholders"
+regexes = [
+  '''change-me-in-production''',
+  '''change-me-demo''',
+]
