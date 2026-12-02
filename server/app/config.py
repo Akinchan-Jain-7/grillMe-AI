@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
 
     demo_password: str = Field(default="change-me-demo")
-    admin_email: str = "admin@grillme.local"
+    admin_email: str = "admin@grillme-ai.dev"
     admin_password: str = ""  # seed_demo creates the admin only when this is set
 
     @property

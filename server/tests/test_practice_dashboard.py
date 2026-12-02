@@ -206,6 +206,20 @@ async def test_admin_usage_and_reingest(client: httpx.AsyncClient, db: AsyncSess
 # --- demo account ---------------------------------------------------------------------------
 
 
+async def test_seeded_accounts_can_log_in_with_the_form(
+    client: httpx.AsyncClient, db: AsyncSession, settings: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: the seed once used `.local` addresses, which EmailStr rejects (422)."""
+    monkeypatch.setattr(settings, "admin_password", "seeded-admin-pass")
+    await seed(db)
+    for email, password in (
+        (settings.admin_email, "seeded-admin-pass"),
+        (DEMO_EMAIL, settings.demo_password),
+    ):
+        r = await client.post("/auth/login", json={"email": email, "password": password})
+        assert r.status_code == 200, (email, r.text)
+
+
 async def test_demo_login_needs_seed_and_is_read_only(
     client: httpx.AsyncClient, db: AsyncSession, settings: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

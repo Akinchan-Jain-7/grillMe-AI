@@ -6,7 +6,7 @@ or inside Docker:
     docker compose exec server python -m scripts.seed_demo
 
 - Admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD` (skipped if ADMIN_PASSWORD is empty).
-- Demo: `demo@grillme.local` / `DEMO_PASSWORD`, read-only account settings, its own daily
+- Demo: `demo@grillme-ai.dev` / `DEMO_PASSWORD`, read-only account settings, its own daily
   interview limit, a sample resume + JD + match, 3 finished interviews with reports, and topic
   mastery so the dashboard looks real. Nothing here calls the AI provider (no cost).
 """
@@ -36,7 +36,7 @@ from app.security import hash_password
 from app.services import reports
 from app.services.matcher import compute_match
 
-DEMO_EMAIL = "demo@grillme.local"
+DEMO_EMAIL = "demo@grillme-ai.dev"
 
 RESUME_TEXT = """Riya Sharma - Final-year B.Tech CSE (AI)
 Skills: Python, FastAPI, PostgreSQL, Docker, React, TypeScript, Git, Machine Learning, Redis
