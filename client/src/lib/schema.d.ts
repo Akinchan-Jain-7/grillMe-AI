@@ -4,6 +4,65 @@
  */
 
 export interface paths {
+    "/api/v1/admin/reingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reingest
+         * @description Re-read knowledge/ and embed only what changed. Bumps kb_version, which also
+         *     invalidates every cached retrieval result.
+         */
+        post: operations["reingest_api_v1_admin_reingest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Usage */
+        get: operations["get_usage_api_v1_admin_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo Login
+         * @description "Try demo": log into the shared, read-only demo account created by
+         *     scripts/seed_demo.py. No password needed, so none is shipped in the web app.
+         */
+        post: operations["demo_login_api_v1_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -109,6 +168,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -198,6 +274,26 @@ export interface paths {
          * @description Scores the answer and decides what's next. Answering the same question twice: 409.
          */
         post: operations["answer_api_v1_interviews__interview_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interviews/{interview_id}/answer-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Audio
+         * @description Voice answer: transcribed in memory (never stored), then scored like a text answer.
+         */
+        post: operations["answer_audio_api_v1_interviews__interview_id__answer_audio_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -369,6 +465,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Today */
+        get: operations["get_today_api_v1_practice_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/{question_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Only questions in today's set can be answered, once each (409 the second time).
+         */
+        post: operations["answer_api_v1_practice__question_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ready": {
         parameters: {
             query?: never;
@@ -499,11 +632,18 @@ export interface components {
             progress: components["schemas"]["Progress"];
             /** Status */
             status: string;
+            /** Transcript */
+            transcript?: string | null;
             /**
              * Turn Id
              * Format: uuid
              */
             turn_id: string;
+        };
+        /** Body_answer_audio_api_v1_interviews__interview_id__answer_audio_post */
+        Body_answer_audio_api_v1_interviews__interview_id__answer_audio_post: {
+            /** File */
+            file: string;
         };
         /** Body_upload_resume_api_v1_resumes_post */
         Body_upload_resume_api_v1_resumes_post: {
@@ -516,6 +656,19 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Mastery */
+            mastery: components["schemas"]["MasteryOut"][];
+            /** Recent */
+            recent: components["schemas"]["InterviewOut"][];
+            /** Score Trend */
+            score_trend: components["schemas"]["TrendPoint"][];
+            /** Sessions This Week */
+            sessions_this_week: number;
+            /** Streak Days */
+            streak_days: number;
         };
         /** EvaluationOut */
         EvaluationOut: {
@@ -577,6 +730,23 @@ export interface components {
         HintOut: {
             /** Hint */
             hint: string;
+        };
+        /** IngestOut */
+        IngestOut: {
+            /** Chunks Deleted */
+            chunks_deleted: number;
+            /** Chunks Embedded */
+            chunks_embedded: number;
+            /** Chunks Total */
+            chunks_total: number;
+            /** Kb Version */
+            kb_version: number;
+            /** Questions Deleted */
+            questions_deleted: number;
+            /** Questions Embedded */
+            questions_embedded: number;
+            /** Questions Total */
+            questions_total: number;
         };
         /**
          * InterviewCreate
@@ -726,6 +896,20 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MasteryOut */
+        MasteryOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Score */
+            score: number;
+            /** Topic */
+            topic: string;
+        };
         /** MatchIn */
         MatchIn: {
             /**
@@ -807,6 +991,48 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** PracticeAnswerIn */
+        PracticeAnswerIn: {
+            /** Text */
+            text: string;
+        };
+        /** PracticeAttemptOut */
+        PracticeAttemptOut: {
+            /** Citations */
+            citations: string[];
+            /** Feedback */
+            feedback: string[];
+            /** Ideal Answer */
+            ideal_answer: string;
+            /** Overall */
+            overall: number;
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+        };
+        /** PracticeItem */
+        PracticeItem: {
+            attempt: components["schemas"]["PracticeAttemptOut"] | null;
+            /** Difficulty */
+            difficulty: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Text */
+            text: string;
+            /** Topic */
+            topic: string;
+        };
+        /** PracticeToday */
+        PracticeToday: {
+            /** Date */
+            date: string;
+            /** Items */
+            items: components["schemas"]["PracticeItem"][];
         };
         /** PresetOut */
         PresetOut: {
@@ -960,6 +1186,23 @@ export interface components {
              */
             token_type: "bearer";
         };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** Score */
+            score: number;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Type */
+            type: string;
+        };
         /** TurnOut */
         TurnOut: {
             /** Answer Mode */
@@ -989,6 +1232,51 @@ export interface components {
             skipped: boolean;
             /** Used Hint */
             used_hint: boolean;
+        };
+        /** UsageDay */
+        UsageDay: {
+            /** Cache Hit Rate */
+            cache_hit_rate: number;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Date */
+            date: string;
+            /** Tokens */
+            tokens: number;
+        };
+        /** UsageFeature */
+        UsageFeature: {
+            /** Avg Latency Ms */
+            avg_latency_ms: number;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Feature */
+            feature: string;
+            /** Tokens */
+            tokens: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Cache Hit Rate */
+            cache_hit_rate: number;
+            /** Days */
+            days: number;
+            /** Per Day */
+            per_day: components["schemas"]["UsageDay"][];
+            /** Per Feature */
+            per_feature: components["schemas"]["UsageFeature"][];
+            /** Total Calls */
+            total_calls: number;
+            /** Total Cost Usd */
+            total_cost_usd: number;
+            /** Total Tokens */
+            total_tokens: number;
+            /** Users */
+            users: number;
         };
         /** UserOut */
         UserOut: {
@@ -1038,6 +1326,77 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    reingest_api_v1_admin_reingest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestOut"];
+                };
+            };
+        };
+    };
+    get_usage_api_v1_admin_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_login_api_v1_auth_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+        };
+    };
     forgot_password_api_v1_auth_forgot_password_post: {
         parameters: {
             query?: never;
@@ -1234,6 +1593,26 @@ export interface operations {
             };
         };
     };
+    get_dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -1382,6 +1761,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_audio_api_v1_interviews__interview_id__answer_audio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_answer_audio_api_v1_interviews__interview_id__answer_audio_post"];
             };
         };
         responses: {
@@ -1736,6 +2150,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_today_api_v1_practice_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeToday"];
+                };
+            };
+        };
+    };
+    answer_api_v1_practice__question_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeAttemptOut"];
                 };
             };
             /** @description Validation Error */

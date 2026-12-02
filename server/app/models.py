@@ -280,6 +280,29 @@ class TopicMastery(Base):
     )
 
 
+class PracticeAttempt(Base):
+    """One answered question from the daily practice set (see services/practice.py)."""
+
+    __tablename__ = "practice_attempts"
+    __table_args__ = (
+        CheckConstraint("overall >= 0 AND overall <= 10", name="overall_range"),
+        Index(None, "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("questions.id", ondelete="CASCADE"), nullable=False
+    )
+    topic: Mapped[str] = mapped_column(String(80), nullable=False)
+    answer_text: Mapped[str] = mapped_column(Text, nullable=False)
+    scores: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    overall: Mapped[float] = mapped_column(Float, nullable=False)
+    feedback: Mapped[str] = mapped_column(Text, nullable=False)
+    ideal_answer: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+
+
 class UsageLog(Base):
     """One row per external AI call. Kept for cost stats after a user is deleted (user_id
     becomes NULL), and never contains any user text."""

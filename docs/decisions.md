@@ -229,3 +229,26 @@ Documented, not built (brief §4):
   `add_header` across levels, so cache rules use `expires` to keep the headers.
 - **Fresh tokens before first render:** after a reload, `main.tsx` refreshes the access token
   once before rendering, so the first screen doesn't fire a burst of 401s.
+
+## D18. Phase 6 additions
+
+- **`practice_attempts` table (new):** the brief's data model has no place for practice
+  answers, but they are needed to show today's results, to update mastery and to exclude
+  practised questions for 7 days (brief §8.4 "sessions or practice"). One small table, keyed by
+  user and question, cascades on user delete. This is an addition, not a rewrite of the model.
+- **Daily set survives a cache loss:** questions already answered today are put back first when
+  the set has to be rebuilt (e.g. the in-memory cache was cleared by a restart).
+- **`POST /auth/demo` (new):** "Try demo" logs into the shared demo account without a password,
+  so no credential ships in the web app. It is rate-limited per IP; the demo account can't change
+  its profile/password or delete itself, and has its own daily interview limit.
+- **Voice answers:** the 2-minute limit is enforced by the browser recorder; the server enforces
+  the 10 MB cap and checks the container by magic bytes (WebM, Ogg, WAV, MP4/M4A, MP3). Measuring
+  duration server-side would need an audio decoder (ffmpeg) in the image; the size cap is the
+  practical guard. Audio is transcribed in memory and never stored.
+- **Admin routes answer 403 (not 404) to non-admins:** the routes themselves aren't secret; the
+  web app simply hides the Admin link and shows its normal 404 page.
+- **Seed account emails use `grillme-ai.dev`:** special-use domains such as `.local` fail email
+  validation, so accounts created with them could never log in (found in the browser check,
+  covered by a regression test).
+- **Seeding costs nothing:** `seed_demo.py` writes realistic sessions, scores and mastery
+  directly instead of running interviews through the AI provider.

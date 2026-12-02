@@ -13,8 +13,10 @@ import { ErrorState, PageSpinner } from '@/components/ui/feedback'
 import { Textarea } from '@/components/ui/input'
 import { ScoreRing } from '@/components/ui/score-ring'
 import { Timer } from '@/components/ui/timer'
-import { api, unwrap, type Schemas } from '@/lib/api'
+import { api, formBody, unwrap, type Schemas } from '@/lib/api'
 import { streamEvents } from '@/lib/sse'
+
+import { VoiceRecorder } from './VoiceRecorder'
 
 interface LiveQuestion {
   turnId: string
@@ -132,6 +134,24 @@ export default function InterviewPage() {
       setResult(res)
       setAnswer('')
       setStage('feedback')
+      void queryClient.invalidateQueries({ queryKey: ['interview', id] })
+    },
+    onError: (e) => toast.error(e.message),
+  })
+
+  const voice = useMutation({
+    mutationFn: async ({ audio, fileName }: { audio: Blob; fileName: string }) =>
+      unwrap(
+        await api.POST('/api/v1/interviews/{interview_id}/answer-audio', {
+          params: { path: { interview_id: id } },
+          ...formBody('file', audio, fileName),
+        }),
+      ),
+    onSuccess: (res) => {
+      setResult(res)
+      setAnswer('')
+      setStage('feedback')
+      if (res.transcript) toast.success('Got it. We transcribed your answer.')
       void queryClient.invalidateQueries({ queryKey: ['interview', id] })
     },
     onError: (e) => toast.error(e.message),
@@ -292,7 +312,13 @@ export default function InterviewPage() {
             </p>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <VoiceRecorder
+                disabled={submit.isPending || voice.isPending}
+                onRecorded={(audio, fileName) => {
+                  voice.mutate({ audio, fileName })
+                }}
+              />
               <Button
                 variant="ghost"
                 size="sm"

@@ -55,16 +55,21 @@ http://127.0.0.1:8025). Load the knowledge base once:
 
 ```powershell
 docker compose exec server python -m scripts.ingest
+docker compose exec server python -m scripts.seed_demo
 ```
 
-Then sign up in the web app, upload a resume, paste a job description and start an interview.
+Click **Try the demo** on the landing page to explore a pre-filled account, or sign up in the web app, upload a resume, paste a job description and start an interview.
 Everything runs with the free `fake` AI provider unless you set `LLM_PROVIDER=openai`.
 
 ## Screenshots
 
-| Match and skill gaps | Report |
+| Dashboard | Match and skill gaps |
 |---|---|
-| ![Setup and match](docs/assets/setup-match.jpg) | ![Report](docs/assets/report.jpg) |
+| ![Dashboard](docs/assets/dashboard.jpg) | ![Setup and match](docs/assets/setup-match.jpg) |
+
+| Report | Admin |
+|---|---|
+| ![Report](docs/assets/report.jpg) | ![Admin](docs/assets/admin.jpg) |
 
 ## Project docs
 
