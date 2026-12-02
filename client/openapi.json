@@ -29,6 +29,17 @@
             "title": "Status",
             "type": "string"
           },
+          "transcript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript"
+          },
           "turn_id": {
             "format": "uuid",
             "title": "Turn Id",
@@ -42,6 +53,20 @@
           "progress"
         ],
         "title": "AnswerOut",
+        "type": "object"
+      },
+      "Body_answer_audio_api_v1_interviews__interview_id__answer_audio_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_answer_audio_api_v1_interviews__interview_id__answer_audio_post",
         "type": "object"
       },
       "Body_upload_resume_api_v1_resumes_post": {
@@ -79,6 +104,48 @@
           "new_password"
         ],
         "title": "ChangePasswordIn",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "mastery": {
+            "items": {
+              "$ref": "#/components/schemas/MasteryOut"
+            },
+            "title": "Mastery",
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewOut"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "score_trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "title": "Score Trend",
+            "type": "array"
+          },
+          "sessions_this_week": {
+            "title": "Sessions This Week",
+            "type": "integer"
+          },
+          "streak_days": {
+            "title": "Streak Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score_trend",
+          "mastery",
+          "sessions_this_week",
+          "streak_days",
+          "recent"
+        ],
+        "title": "DashboardOut",
         "type": "object"
       },
       "EvaluationOut": {
@@ -212,6 +279,49 @@
           "hint"
         ],
         "title": "HintOut",
+        "type": "object"
+      },
+      "IngestOut": {
+        "properties": {
+          "chunks_deleted": {
+            "title": "Chunks Deleted",
+            "type": "integer"
+          },
+          "chunks_embedded": {
+            "title": "Chunks Embedded",
+            "type": "integer"
+          },
+          "chunks_total": {
+            "title": "Chunks Total",
+            "type": "integer"
+          },
+          "kb_version": {
+            "title": "Kb Version",
+            "type": "integer"
+          },
+          "questions_deleted": {
+            "title": "Questions Deleted",
+            "type": "integer"
+          },
+          "questions_embedded": {
+            "title": "Questions Embedded",
+            "type": "integer"
+          },
+          "questions_total": {
+            "title": "Questions Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kb_version",
+          "chunks_total",
+          "chunks_embedded",
+          "chunks_deleted",
+          "questions_total",
+          "questions_embedded",
+          "questions_deleted"
+        ],
+        "title": "IngestOut",
         "type": "object"
       },
       "InterviewCreate": {
@@ -674,6 +784,35 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "MasteryOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "score",
+          "attempts",
+          "due_at"
+        ],
+        "title": "MasteryOut",
+        "type": "object"
+      },
       "MatchIn": {
         "additionalProperties": false,
         "properties": {
@@ -857,6 +996,125 @@
           "offset"
         ],
         "title": "Page[ResumeOut]",
+        "type": "object"
+      },
+      "PracticeAnswerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 6000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PracticeAnswerIn",
+        "type": "object"
+      },
+      "PracticeAttemptOut": {
+        "properties": {
+          "citations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "feedback": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Feedback",
+            "type": "array"
+          },
+          "ideal_answer": {
+            "title": "Ideal Answer",
+            "type": "string"
+          },
+          "overall": {
+            "title": "Overall",
+            "type": "number"
+          },
+          "scores": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Scores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "overall",
+          "scores",
+          "feedback",
+          "ideal_answer",
+          "citations"
+        ],
+        "title": "PracticeAttemptOut",
+        "type": "object"
+      },
+      "PracticeItem": {
+        "properties": {
+          "attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PracticeAttemptOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "topic",
+          "difficulty",
+          "text",
+          "attempt"
+        ],
+        "title": "PracticeItem",
+        "type": "object"
+      },
+      "PracticeToday": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "items"
+        ],
+        "title": "PracticeToday",
         "type": "object"
       },
       "PresetOut": {
@@ -1201,6 +1459,36 @@
         "title": "TokenOut",
         "type": "object"
       },
+      "TrendPoint": {
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "title": "Date",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "date",
+          "score",
+          "type"
+        ],
+        "title": "TrendPoint",
+        "type": "object"
+      },
       "TurnOut": {
         "properties": {
           "answer_mode": {
@@ -1292,6 +1580,126 @@
           "ideal_answer"
         ],
         "title": "TurnOut",
+        "type": "object"
+      },
+      "UsageDay": {
+        "properties": {
+          "cache_hit_rate": {
+            "title": "Cache Hit Rate",
+            "type": "number"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "calls",
+          "tokens",
+          "cost_usd",
+          "cache_hit_rate"
+        ],
+        "title": "UsageDay",
+        "type": "object"
+      },
+      "UsageFeature": {
+        "properties": {
+          "avg_latency_ms": {
+            "title": "Avg Latency Ms",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "feature",
+          "calls",
+          "tokens",
+          "cost_usd",
+          "avg_latency_ms"
+        ],
+        "title": "UsageFeature",
+        "type": "object"
+      },
+      "UsageOut": {
+        "properties": {
+          "cache_hit_rate": {
+            "title": "Cache Hit Rate",
+            "type": "number"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "per_day": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "title": "Per Day",
+            "type": "array"
+          },
+          "per_feature": {
+            "items": {
+              "$ref": "#/components/schemas/UsageFeature"
+            },
+            "title": "Per Feature",
+            "type": "array"
+          },
+          "total_calls": {
+            "title": "Total Calls",
+            "type": "integer"
+          },
+          "total_cost_usd": {
+            "title": "Total Cost Usd",
+            "type": "number"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "total_calls",
+          "total_tokens",
+          "total_cost_usd",
+          "cache_hit_rate",
+          "users",
+          "per_day",
+          "per_feature"
+        ],
+        "title": "UsageOut",
         "type": "object"
       },
       "UserOut": {
@@ -1405,6 +1813,105 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/reingest": {
+      "post": {
+        "description": "Re-read knowledge/ and embed only what changed. Bumps kb_version, which also\ninvalidates every cached retrieval result.",
+        "operationId": "reingest_api_v1_admin_reingest_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reingest",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/usage": {
+      "get": {
+        "operationId": "get_usage_api_v1_admin_usage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Usage",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/auth/demo": {
+      "post": {
+        "description": "\"Try demo\": log into the shared, read-only demo account created by\nscripts/seed_demo.py. No password needed, so none is shipped in the web app.",
+        "operationId": "demo_login_api_v1_auth_demo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demo Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "description": "Always 202 with the same message, whether or not the email exists.",
@@ -1642,6 +2149,32 @@
         "summary": "Reset Password",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "get_dashboard_api_v1_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Dashboard",
+        "tags": [
+          "dashboard"
         ]
       }
     },
@@ -1905,6 +2438,65 @@
           }
         ],
         "summary": "Answer",
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
+    "/api/v1/interviews/{interview_id}/answer-audio": {
+      "post": {
+        "description": "Voice answer: transcribed in memory (never stored), then scored like a text answer.",
+        "operationId": "answer_audio_api_v1_interviews__interview_id__answer_audio_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Interview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_answer_audio_api_v1_interviews__interview_id__answer_audio_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Answer Audio",
         "tags": [
           "interviews"
         ]
@@ -2434,6 +3026,91 @@
         "summary": "Get Match",
         "tags": [
           "matches"
+        ]
+      }
+    },
+    "/api/v1/practice/today": {
+      "get": {
+        "operationId": "get_today_api_v1_practice_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Today",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/v1/practice/{question_id}/answer": {
+      "post": {
+        "description": "Only questions in today's set can be answered, once each (409 the second time).",
+        "operationId": "answer_api_v1_practice__question_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAttemptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Answer",
+        "tags": [
+          "practice"
         ]
       }
     },
