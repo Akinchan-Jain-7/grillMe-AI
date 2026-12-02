@@ -2860,7 +2860,7 @@
     },
     "/api/v1/interviews/{interview_id}/speech": {
       "get": {
-        "description": "The interviewer's current line (reaction + question, or the goodbye) as WAV audio.\n204 when no AI voice is configured: the client then uses the browser's own voice.",
+        "description": "The interviewer's current line (reaction + question, or the goodbye), streamed\nwhile it is generated: raw PCM, 24 kHz, 16-bit, mono.\n204 when no AI voice is configured: the client then uses the browser's own voice.",
         "operationId": "interviewer_speech_api_v1_interviews__interview_id__speech_get",
         "parameters": [
           {
@@ -2877,7 +2877,7 @@
         "responses": {
           "200": {
             "content": {
-              "audio/wav": {}
+              "audio/pcm": {}
             },
             "description": "Successful Response"
           },

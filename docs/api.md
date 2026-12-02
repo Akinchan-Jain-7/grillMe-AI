@@ -65,7 +65,7 @@ Create with `live: true`; `progress.live` tells the client which room to open. D
 | Method & path | Auth | Notes |
 |---|---|---|
 | GET `/interviews/{id}/stream` | owner | `question` also carries `reaction` (what the interviewer says first); when nothing is left to ask it sends `closing` `{text}` instead, and `progress.phase` is `wrap_up` |
-| GET `/interviews/{id}/speech` | owner | the interviewer's current line as `audio/wav`; **204** with the fake provider (use the browser's voice); 409 if there is nothing to say; 20/min per user |
+| GET `/interviews/{id}/speech` | owner | the interviewer's current line, streamed while it is generated as raw PCM (24 kHz, 16-bit, mono); **204** with the fake provider (use the browser's voice); 409 if there is nothing to say; 20/min per user |
 | POST `/interviews/{id}/answer`, `/answer-audio`, `/skip` | owner | `evaluation` is `null`: no scores during the conversation |
 | POST `/interviews/{id}/finish` | owner | scores every answer at once, then builds the report; if some scores fail it returns 503, keeps the rest, and a retry only scores what's missing |
 

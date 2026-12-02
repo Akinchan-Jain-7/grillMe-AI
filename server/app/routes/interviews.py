@@ -180,11 +180,12 @@ async def stream_next_question(
 @router.get(
     "/{interview_id}/speech",
     dependencies=[Depends(limit_by_user("speech", "rate_limit_speech"))],
-    responses={200: {"content": {"audio/wav": {}}}, 204: {"description": "Use the browser voice"}},
+    responses={200: {"content": {"audio/pcm": {}}}, 204: {"description": "Use the browser voice"}},
     response_class=Response,
 )
 async def interviewer_speech(interview_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
-    """The interviewer's current line (reaction + question, or the goodbye) as WAV audio.
+    """The interviewer's current line (reaction + question, or the goodbye), streamed
+    while it is generated: raw PCM, 24 kHz, 16-bit, mono.
     204 when no AI voice is configured: the client then uses the browser's own voice."""
     session = await get_owned(db, InterviewSession, interview_id, user)
     turn_id = session.state.get("current_turn_id")
@@ -198,7 +199,8 @@ async def interviewer_speech(interview_id: uuid.UUID, user: CurrentUser, db: DB)
     audio = await speech.synthesize(text, user_id=user_id)
     if audio is None:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
-    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    return StreamingResponse(audio, media_type="audio/pcm", headers=headers)
 
 
 # --- answering -----------------------------------------------------------------------------

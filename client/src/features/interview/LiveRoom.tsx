@@ -14,7 +14,7 @@ import { api, ApiError, formBody, unwrap, type Schemas } from '@/lib/api'
 import { streamEvents } from '@/lib/sse'
 
 import { InterviewerAvatar, type RoomMood } from './InterviewerAvatar'
-import { playAudio, recordAnswer, speakInBrowser, type Recording } from './liveAudio'
+import { playPcm, readChunks, recordAnswer, speakInBrowser, type Recording } from './liveAudio'
 
 type Stage = 'lobby' | 'thinking' | 'speaking' | 'listening' | 'scoring' | 'error'
 
@@ -129,32 +129,36 @@ export function LiveRoom({ interview }: { interview: Schemas['InterviewDetail'] 
     meterRef.current?.style.setProperty('--level', value)
   }
 
-  async function say(current: { spoken: string }, signal: AbortSignal, cached: ArrayBuffer | null) {
+  /** Say a line out loud. Returns the AI voice's audio so "Repeat" doesn't generate it again. */
+  async function say(
+    current: { spoken: string },
+    signal: AbortSignal,
+    cached: Uint8Array[] | null,
+  ) {
     const { context } = audioRef.current ?? {}
-    let audio = cached
-    if (!audio) {
-      try {
+    const saved: Uint8Array[] = []
+    try {
+      let chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array> | null = cached
+      if (!chunks) {
         const { data, response } = await api.GET('/api/v1/interviews/{interview_id}/speech', {
           ...path,
-          parseAs: 'arrayBuffer',
+          parseAs: 'stream',
           signal,
         })
-        if (response.status === 200 && data) audio = data
+        if (response.status === 200 && data) chunks = readChunks(data, saved)
         if (response.status === 204) setDemoVoice(true)
-      } catch {
-        // No AI voice right now: the browser's voice below keeps the interview going.
       }
-    }
-    if (signal.aborted) return null
-    setStage('speaking')
-    try {
-      if (audio && context) {
-        await playAudio(context, audio, showLevel, signal)
-        return audio
+      if (stopped(signal)) return null
+      if (chunks && context) {
+        setStage('speaking')
+        await playPcm(context, chunks, showLevel, signal)
+        return cached ?? saved
       }
     } catch {
-      // Unplayable audio: fall through to the browser's voice.
+      // No AI voice right now: the browser's voice below keeps the interview going.
     }
+    if (stopped(signal)) return null
+    setStage('speaking')
     const wobble = setInterval(() => {
       showLevel(0.04 + Math.random() * 0.12)
     }, 120)

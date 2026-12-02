@@ -332,6 +332,10 @@ Documented, not built (brief §4):
   line word for word. OpenAI shuts down every `/audio/speech` model on 2027-01-06 and names this as
   the replacement. Speech-to-text moved to `gpt-transcribe` for the same reason (old models stop on
   2027-02-26).
+- **Streaming the voice:** waiting for the whole clip took 5.2-8.6 s in the first real test. Raw PCM
+  is now streamed and played as it arrives; the first audio came after 1.9-2.4 s (3 lines). In a full
+  real interview the reply started 5.3-6.6 s after the answer was sent (6 turns): about 1.2 s
+  transcription, 2.5 s reaction, 2 s voice.
 - **Alternative, full speech-to-speech in the browser (Realtime over WebRTC):** lower delay and
   interruptions, but the model would run the interview itself. We'd lose the question plan, the
   grounding and the testable agent, and it has no free fallback.

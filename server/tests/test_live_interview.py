@@ -2,9 +2,8 @@
 
 import asyncio
 import base64
-import io
 import uuid
-import wave
+from collections.abc import AsyncIterator
 from types import SimpleNamespace as NS
 from typing import Any
 
@@ -152,13 +151,18 @@ async def test_speech_endpoint(
 
     spoken: list[str] = []
 
-    async def synthesize(text: str, **_: Any) -> bytes:
+    async def synthesize(text: str, **_: Any) -> AsyncIterator[bytes]:
         spoken.append(text)
-        return b"RIFF"
+
+        async def chunks() -> AsyncIterator[bytes]:
+            yield b"ab"
+            yield b"cd"
+
+        return chunks()
 
     monkeypatch.setattr(speech, "synthesize", synthesize)
     r = await client.get(url, headers=h)
-    assert (r.status_code, r.headers["content-type"]) == (200, "audio/wav")
+    assert (r.status_code, r.headers["content-type"], r.content) == (200, "audio/pcm", b"abcd")
     await answer(client, h, iid, LONG)
     await client.get(url, headers=h)
     assert spoken == [
@@ -178,6 +182,7 @@ class StubRealtime:
     def __init__(self, events: list[Any]) -> None:
         self.events = events
         self.sent: list[dict[str, Any]] = []
+        self.closed = False
         self.realtime = NS(connect=lambda model: self)
         self.session = NS(update=self._record)
         self.conversation = NS(item=NS(create=self._record))
@@ -190,7 +195,7 @@ class StubRealtime:
         return self
 
     async def __aexit__(self, *_: object) -> None:
-        return None
+        self.closed = True
 
     async def __aiter__(self) -> Any:
         for event in self.events:
@@ -213,7 +218,7 @@ def openai_mode(settings: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "llm_provider", "openai")
 
 
-async def test_synthesize_returns_wav_and_logs_cost(
+async def test_synthesize_streams_audio_and_logs_cost(
     openai_mode: None, monkeypatch: pytest.MonkeyPatch, db: AsyncSession
 ) -> None:
     stub = StubRealtime(
@@ -222,9 +227,8 @@ async def test_synthesize_returns_wav_and_logs_cost(
     monkeypatch.setattr(speech, "_client", lambda: stub)
     audio = await speech.synthesize("Why Postgres?")
     assert audio is not None
-    with wave.open(io.BytesIO(audio)) as wav:
-        assert (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) == (24000, 1, 2)
-        assert wav.readframes(10) == b"\x01\x00\x02\x00"
+    assert [chunk async for chunk in audio] == [b"\x01\x00", b"\x02\x00"]
+    assert stub.closed
     assert stub.sent[1]["item"]["content"][0]["text"] == "Why Postgres?"
     row = await db.scalar(select(UsageLog).where(UsageLog.feature == "voice"))
     assert row is not None and (row.prompt_tokens, row.completion_tokens) == (60, 200)
@@ -235,7 +239,8 @@ async def test_synthesize_returns_wav_and_logs_cost(
     "events",
     [
         [NS(type="error")],
-        [delta(b"\x01\x00"), done("failed")],
+        [done("failed")],
+        [],  # connection ended early
         [done()],  # finished without any audio
         [WebSocketException("dropped")],
         [TimeoutError()],
@@ -247,3 +252,22 @@ async def test_voice_failures_become_llm_errors(
     monkeypatch.setattr(speech, "_client", lambda: StubRealtime(events))
     with pytest.raises(llm.LLMError):
         await speech.synthesize("Hello")
+
+
+async def test_voice_that_breaks_midway_stops_and_a_listener_who_leaves_closes_it(
+    openai_mode: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = StubRealtime([delta(b"\x01\x00"), done("failed")])
+    monkeypatch.setattr(speech, "_client", lambda: broken)
+    audio = await speech.synthesize("Hello")
+    assert audio is not None
+    with pytest.raises(llm.LLMError):
+        _ = [chunk async for chunk in audio]
+
+    left = StubRealtime([delta(b"\x01\x00"), delta(b"\x02\x00"), done()])
+    monkeypatch.setattr(speech, "_client", lambda: left)
+    audio = await speech.synthesize("Hello")
+    assert audio is not None
+    await anext(audio)
+    await audio.aclose()  # type: ignore[attr-defined]
+    assert left.closed

@@ -171,7 +171,8 @@ retrieval details, agent state in Postgres, token storage trade-offs, and scalab
 - Scanned (image-only) PDFs aren't supported (no OCR).
 - The 2-minute voice limit is enforced in the browser; the server caps size, not duration.
 - In a live interview the end of an answer is a 3-second pause, so a noisy room may need the
-  "I'm done" button. Turn-taking speed with the real AI voice: TBD (not measured yet).
+  "I'm done" button. With the real AI voice the interviewer replied 5.3 to 6.6 s after an answer was
+  sent (6 turns of one local interview), on top of that 3-second pause.
 - Scores are guidance from an AI, calibrated against one person's labels.
 
 ## Future work
