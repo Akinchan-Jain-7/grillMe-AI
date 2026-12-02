@@ -312,7 +312,7 @@ def markdown(report: Report) -> str:
     if "scoring" in s and "spearman" in s["scoring"]:
         sc = s["scoring"]
         lines += [
-            "| Scoring vs human labels | Value |", "|---|---|",
+            "| Scoring vs reference labels (AI-written, not human) | Value |", "|---|---|",
             f"| Spearman correlation ({sc['answers']} answers) | {sc['spearman']} |",
             f"| Mean absolute error (0-10) | {sc['mae']} |",
             f"| Std dev over 3 runs | {sc['mean_std_dev_3_runs']} |", "",
