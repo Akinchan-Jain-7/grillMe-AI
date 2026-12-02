@@ -26,8 +26,11 @@ from app.schemas import (
     PresetOut,
     Progress,
     ReportOut,
+    SharedReportOut,
+    ShareOut,
     TurnOut,
 )
+from app.security import AuthError, create_share_token, decode_share_token
 from app.services import interviewer, speech
 from app.services.interviewer import InterviewError
 from app.services.llm import LLMError
@@ -59,6 +62,26 @@ async def create_interview(body: InterviewCreate, user: CurrentUser, db: DB) -> 
     except InterviewError as exc:
         raise _http(exc) from None
     return await _detail(db, session)
+
+
+@router.get("/shared/{token}")
+async def get_shared_report(token: str, db: DB) -> SharedReportOut:
+    """Public, read-only view of a report someone chose to share (no login needed).
+    Invalid, expired or deleted -> the same 404, so links can't be probed."""
+    not_found = HTTPException(status.HTTP_404_NOT_FOUND, "This link is invalid or has expired")
+    try:
+        session_id = decode_share_token(token)
+    except AuthError:
+        raise not_found from None
+    session = await db.get(InterviewSession, session_id)
+    if session is None or session.report is None:
+        raise not_found
+    return SharedReportOut(
+        role=session.role,
+        type=session.type,
+        finished_at=session.finished_at,
+        report=ReportOut(session_id=session.id, **session.report),
+    )
 
 
 @router.get("/presets")
@@ -229,6 +252,16 @@ async def hint(interview_id: uuid.UUID, user: CurrentUser, db: DB) -> HintOut:
         return HintOut(hint=await interviewer.use_hint(db, interview_id, user.id))
     except InterviewError as exc:
         raise _http(exc) from None
+
+
+@router.post("/{interview_id}/share")
+async def share_report(interview_id: uuid.UUID, user: CurrentUser, db: DB) -> ShareOut:
+    """Create a read-only link to this finished report, valid for 7 days."""
+    session = await get_owned(db, InterviewSession, interview_id, user)
+    if session.report is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Finish the interview before sharing it")
+    token, expires = create_share_token(session.id)
+    return ShareOut(path=f"/r/{token}", expires_at=expires)
 
 
 @router.post("/{interview_id}/finish")

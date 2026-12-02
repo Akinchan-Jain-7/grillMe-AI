@@ -282,3 +282,18 @@ Documented, not built (brief §4):
   until at least 10 are labelled.
 - **No metrics in the README until the real runs:** every results cell stays
   `TBD (measured in Phase 8)` until then (brief rule 3).
+
+## D21. Pre-deployment polish (stretch goals)
+
+- **Shareable report links:** a signed JWT (`type: "share"`, 7-day expiry) in the URL path,
+  verified by the public `GET /interviews/shared/{token}`. Stateless: nothing to store; deleting
+  the interview or the account kills every link. Invalid, expired and deleted all return the same
+  404. The shared view contains the report (answers included, which the share button warns about)
+  but no account details.
+- **Theme toggle:** system / light / dark, stored in `localStorage`, applied before the first
+  paint. The preference logic lives in a new `client/src/lib/theme.ts` so the UI component file
+  only exports components (React fast-refresh rule).
+- **Not done (still stretch):** Prometheus `/metrics` and a reranker experiment; the per-topic
+  progress chart is covered by the dashboard's mastery chart.
+- **README restructured recruiter-first**; results and the live link stay `TBD` until Phase 8
+  runs and the Phase 9 deploy.

@@ -15,10 +15,25 @@ Source of truth for where the build is. Updated at the end of every session.
 | 6 | Voice, practice, dashboard, settings, admin | `phase-6-features` | ✅ merged (#41), `v0.6.0` |
 | 7 | Hardening + e2e | `phase-7-hardening` | ✅ merged (#43), `v0.7.0` |
 | 8 | Evaluation | `phase-8-evaluation` | 🟡 tooling done, waiting on owner inputs |
-| 9 | Production deployment + polish | `phase-9-production` | ⚪ not started |
+| 9 | Production deployment + polish | `phase-9-production` | 🟡 polish done; deploy waiting on owner accounts |
 
 **Plan change (D6):** the owner decided to deploy only in Phase 9. Phases 1 and 5 are "done"
 when they work on the local Docker Compose stack.
+
+## Phase 9 — Production deployment + polish
+
+**Done when:** live URL works with the demo login, `v1.0.0` tagged, resume bullets from real numbers.
+
+### Plan
+
+- [x] `client/vercel.json` (SPA rewrite, caching, security headers, CSP)
+- [x] CI `deploy-smoke` job (polls `/health` after pushes to main once `API_URL` is set)
+- [x] `docs/deployment.md` (accounts, env vars, OpenAI budget, seeding Supabase)
+- [x] Stretch: shareable read-only report links; light/dark/system theme toggle (D21)
+- [x] README recruiter-first, architecture diagrams, `INTERVIEW_GUIDE.md`, `learn/phase-9.md`
+- [ ] **Owner:** create Supabase, Render, Vercel accounts (deployment.md sections 2-4)
+- [ ] Deploy, ingest + seed on Supabase, set `API_URL` variable, narrow the Vercel CSP to the Render URL
+- [ ] Demo GIF + live link in README, real results (Phase 8), tag `v1.0.0`, 3-4 resume bullets from real numbers
 
 ## Phase 8 — Evaluation
 
@@ -69,9 +84,9 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## What's done
 
-- Phases 0-6 merged (`v0.0.0` - `v0.6.0`).
-- Phase 7 built and verified: 5 Playwright journeys pass locally against the Docker stack; server
-  and client suites pass.
+- Phases 0-7 merged (`v0.0.0` - `v0.7.0`); Phase 8 tooling merged (#49).
+- Phase 9 polish built and verified (server + client suites, 5 e2e journeys, shared-report page
+  checked in the browser).
 
 ## Known issues
 
@@ -79,13 +94,14 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
   5433 (Postgres) and 6380 (Redis). Override with `POSTGRES_PORT` / `REDIS_PORT` in `.env`.
 - On Windows, the test suite needs the compose Postgres running (`docker compose up -d db`).
 
-## Next steps
+## Next steps (all need the owner)
 
-1. Owner: label `eval/answers_labeled.json` and add an OpenAI key (see Phase 8 plan above).
-2. Then: run `uv run python ../eval/run_eval.py` (from `server/`, with `LLM_PROVIDER=openai`),
-   commit results, fill the README table, merge Phase 8, tag `v0.8.0`.
-3. Phase 9: owner creates Supabase / Render / Vercel (optional Upstash, SMTP) accounts following
-   `docs/deployment.md`; then deploy, seed the demo, README polish, `INTERVIEW_GUIDE.md`, `v1.0.0`.
+1. Label `eval/answers_labeled.json` (30 answers, `human_overall` 0-10).
+2. Add `OPENAI_API_KEY` (with a monthly budget) to the local `.env`; then run
+   `uv run python ../eval/run_eval.py` from `server/` with `LLM_PROVIDER=openai`, commit
+   `eval/results/`, fill the README results table, tag `v0.8.0`.
+3. Create Supabase / Render / Vercel accounts (`docs/deployment.md`); then deploy, seed, record a
+   demo GIF, add the live link, tag `v1.0.0`.
 
 ## Run locally (PowerShell)
 

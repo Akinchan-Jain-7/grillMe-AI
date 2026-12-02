@@ -13,6 +13,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { Logo } from '@/components/ui/logo'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { API_BASE, useMe, useServerWaking } from '@/lib/api'
 import { clearTokens, getRefreshToken, useIsAuthenticated } from '@/lib/auth'
 
@@ -36,6 +37,7 @@ export function PublicLayout() {
           <Logo />
         </Link>
         <nav className="flex items-center gap-2">
+          <ThemeToggle />
           {authed ? (
             <Button asChild size="sm">
               <Link to="/app">Open app</Link>
@@ -120,6 +122,7 @@ export function AppLayout() {
                 </NavLink>
               ),
             )}
+            <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={() => void logout()} aria-label="Log out">
               <LogOut className="size-4" aria-hidden />
               <span className="hidden sm:inline">Log out</span>

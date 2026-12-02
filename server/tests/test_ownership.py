@@ -85,6 +85,9 @@ ROUTES: list[Case] = [
     Case("POST", "/interviews/{interview_id}/skip", OWNER_ONLY),
     Case("POST", "/interviews/{interview_id}/hint", OWNER_ONLY),
     Case("POST", "/interviews/{interview_id}/finish", OWNER_ONLY),
+    Case("POST", "/interviews/{interview_id}/share", {**OWNER_ONLY, "owner": 409}),  # not done
+    # public by design (signed link); covered in test_interviews.py
+    Case("GET", "/interviews/shared/{token}", {}, tags={"public-auth"}),
     Case("GET", "/interviews/{interview_id}/report", {**OWNER_ONLY, "owner": 409}),  # not done
     Case("POST", "/interviews/{interview_id}/answer-audio", OWNER_ONLY, tags={"audio"}),
     # practice and dashboard act on the caller's own data

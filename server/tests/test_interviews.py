@@ -265,3 +265,35 @@ async def test_ai_outage_during_scoring_keeps_the_question_open(
 
     retry = await answer(client, h, iid, "my answer")
     assert retry.status_code == 200
+
+
+async def test_share_link_is_public_read_only_and_expiring(
+    client: httpx.AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch, kb: None
+) -> None:
+    from app import security
+
+    tokens = await register(client)
+    h = bearer(tokens)
+    iid = (await create(client, h, type="hr", num_questions=1))["id"]
+    assert (await client.post(f"/interviews/{iid}/share", headers=h)).status_code == 409
+    await next_question(client, h, iid)
+    await client.post(f"/interviews/{iid}/skip", headers=h)
+
+    share = (await client.post(f"/interviews/{iid}/share", headers=h)).json()
+    token = share["path"].removeprefix("/r/")
+    public = await client.get(f"/interviews/shared/{token}")  # no Authorization header
+    assert public.status_code == 200
+    body = public.json()
+    assert body["report"]["session_id"] == iid and body["type"] == "hr"
+    assert "email" not in public.text  # no personal account data in the shared view
+
+    for bad in ("garbage", tokens["access_token"]):  # an access token is not a share token
+        assert (await client.get(f"/interviews/shared/{bad}")).status_code == 404
+
+    monkeypatch.setattr(security, "SHARE_LINK_DAYS", -1)
+    expired = (await client.post(f"/interviews/{iid}/share", headers=h)).json()["path"][3:]
+    assert (await client.get(f"/interviews/shared/{expired}")).status_code == 404
+
+    # deleting the account (and so the interview) kills existing links
+    await client.delete("/users/me", headers=h)
+    assert (await client.get(f"/interviews/shared/{token}")).status_code == 404
