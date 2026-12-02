@@ -186,3 +186,21 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose --profile redis down --volumes
+
+  # After a push to main, Render redeploys the API; wait for it and check /health.
+  # Runs only when the API_URL repository variable is set (docs/deployment.md, section 8).
+  deploy-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.API_URL != ''
+    needs: [server, client, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the deployed API to report healthy
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 20 "$API_URL/api/v1/health"; then exit 0; fi
+            echo "not ready yet ($i/40)"; sleep 15
+          done
+          echo "::error::$API_URL/api/v1/health did not respond in 10 minutes"
+          exit 1
