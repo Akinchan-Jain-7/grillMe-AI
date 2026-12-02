@@ -252,3 +252,16 @@ Documented, not built (brief §4):
   covered by a regression test).
 - **Seeding costs nothing:** `seed_demo.py` writes realistic sessions, scores and mastery
   directly instead of running interviews through the AI provider.
+
+## D19. End-to-end testing and hardening choices
+
+- **Playwright against the real Docker stack** (fake AI provider) rather than a mocked API:
+  catches integration bugs between nginx, the SPA, the API and Postgres at zero AI cost.
+- **Five journeys, not fifty:** the three brief journeys plus accessibility (axe, WCAG A/AA,
+  serious/critical only) and responsive overflow checks at 375/768/1280 px.
+- **Colour tokens changed for contrast:** light-mode accent orange-600 → orange-700 and darker
+  success/warning/danger text, so text meets WCAG AA (found by axe).
+- **Coverage gate:** server ≥ 90% overall (and ≥ 80% on `services/`, as the brief asks). No
+  client coverage gate yet: the client's critical paths are covered by e2e instead.
+- **Rate limits in e2e:** each run registers two users, within the 5/hour register limit. Local
+  reruns within an hour may hit it; `docker compose restart server` resets the in-memory counters.
