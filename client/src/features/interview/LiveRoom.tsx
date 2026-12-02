@@ -74,6 +74,18 @@ async function nextLine(id: string, signal: AbortSignal): Promise<Line> {
   return got.line
 }
 
+interface RoomAudio {
+  context: AudioContext
+  mic: MediaStream | null
+}
+
+function closeAudio(audio: RoomAudio | null) {
+  audio?.mic?.getTracks().forEach((t) => {
+    t.stop()
+  })
+  void audio?.context.close()
+}
+
 /** A spoken interview that runs by itself: the interviewer talks, we listen until the candidate
  *  stops, send the answer, and go round again. Scores appear only in the final report. */
 export function LiveRoom({ interview }: { interview: Schemas['InterviewDetail'] }) {
@@ -94,23 +106,22 @@ export function LiveRoom({ interview }: { interview: Schemas['InterviewDetail'] 
 
   const avatarRef = useRef<HTMLDivElement>(null)
   const meterRef = useRef<HTMLDivElement>(null)
-  const audioRef = useRef<{ context: AudioContext; mic: MediaStream | null } | null>(null)
+  const audioRef = useRef<RoomAudio | null>(null)
   const loopRef = useRef<AbortController | null>(null)
+  const leftRef = useRef(false)
   const replyRef = useRef<((reply: Reply) => void) | null>(null)
   const finishAnswerRef = useRef<(() => void) | null>(null)
   const typingRef = useRef(false) // read by the running conversation; `typing` is for the UI
 
   // Leaving the page: stop talking, stop the microphone.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    leftRef.current = false
+    return () => {
+      leftRef.current = true
       loopRef.current?.abort()
-      audioRef.current?.mic?.getTracks().forEach((t) => {
-        t.stop()
-      })
-      void audioRef.current?.context.close()
-    },
-    [],
-  )
+      closeAudio(audioRef.current)
+    }
+  }, [])
 
   function showLevel(level: number) {
     const value = String(Math.min(1, level * 5))
@@ -279,6 +290,8 @@ export function LiveRoom({ interview }: { interview: Schemas['InterviewDetail'] 
 
   /** Runs on the Join click: browsers only allow sound and the microphone after one. */
   async function join() {
+    setStage('thinking') // hides the Join button, so it can't be clicked twice
+    setJoinedAt(Date.now())
     const context = new AudioContext()
     void context.resume()
     let mic: MediaStream | null = null
@@ -291,8 +304,11 @@ export function LiveRoom({ interview }: { interview: Schemas['InterviewDetail'] 
       setHasMic(false)
       switchTyping(true)
     }
+    if (leftRef.current) {
+      closeAudio({ context, mic }) // left while the browser was still asking for the microphone
+      return
+    }
     audioRef.current = { context, mic }
-    setJoinedAt(Date.now())
     await converse()
   }
 
