@@ -243,6 +243,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/interviews/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Shared Report
+         * @description Public, read-only view of a report someone chose to share (no login needed).
+         *     Invalid, expired or deleted -> the same 404, so links can't be probed.
+         */
+        get: operations["get_shared_report_api_v1_interviews_shared__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interviews/{interview_id}": {
         parameters: {
             query?: never;
@@ -348,6 +369,26 @@ export interface paths {
         get: operations["get_report_api_v1_interviews__interview_id__report_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interviews/{interview_id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share Report
+         * @description Create a read-only link to this finished report, valid for 7 days.
+         */
+        post: operations["share_report_api_v1_interviews__interview_id__share_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1173,6 +1214,26 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ShareOut */
+        ShareOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Path */
+            path: string;
+        };
+        /** SharedReportOut */
+        SharedReportOut: {
+            /** Finished At */
+            finished_at: string | null;
+            report: components["schemas"]["ReportOut"];
+            /** Role */
+            role: string;
+            /** Type */
+            type: string;
+        };
         /** TokenOut */
         TokenOut: {
             /** Access Token */
@@ -1718,6 +1779,37 @@ export interface operations {
             };
         };
     };
+    get_shared_report_api_v1_interviews_shared__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_interview_api_v1_interviews__interview_id__get: {
         parameters: {
             query?: never;
@@ -1899,6 +1991,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_report_api_v1_interviews__interview_id__share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareOut"];
                 };
             };
             /** @description Validation Error */

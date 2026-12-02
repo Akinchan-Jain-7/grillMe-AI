@@ -202,3 +202,31 @@ async def consume_password_reset(db: AsyncSession, token: str) -> uuid.UUID:
         raise AuthError("invalid or expired reset token")
     row.used_at = _now()
     return row.user_id
+
+
+# --- shareable report links ----------------------------------------------------------------
+
+SHARE_LINK_DAYS = 7
+
+
+def create_share_token(session_id: uuid.UUID) -> tuple[str, datetime]:
+    """A signed, expiring, read-only link token for one finished interview report.
+    Stateless: nothing is stored; deleting the interview makes the link stop working."""
+    expires = _now() + timedelta(days=SHARE_LINK_DAYS)
+    payload = {"sub": str(session_id), "type": "share", "exp": expires, "iat": _now()}
+    return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM), expires
+
+
+def decode_share_token(token: str) -> uuid.UUID:
+    try:
+        payload = jwt.decode(
+            token,
+            get_settings().jwt_secret,
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "type", "exp"]},
+        )
+        if payload["type"] != "share":
+            raise AuthError("wrong token type")
+        return uuid.UUID(payload["sub"])
+    except (jwt.PyJWTError, ValueError, KeyError, TypeError) as exc:
+        raise AuthError("invalid share link") from exc

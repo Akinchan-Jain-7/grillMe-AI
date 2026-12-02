@@ -360,3 +360,15 @@ class IngestOut(BaseModel):
     questions_total: int
     questions_embedded: int
     questions_deleted: int
+
+
+class ShareOut(BaseModel):
+    path: str  # append to the web app's origin, e.g. https://app.example/r/<token>
+    expires_at: datetime
+
+
+class SharedReportOut(BaseModel):
+    role: str
+    type: str
+    finished_at: datetime | None
+    report: ReportOut

@@ -1435,6 +1435,60 @@
         "title": "ResumeOut",
         "type": "object"
       },
+      "ShareOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "expires_at"
+        ],
+        "title": "ShareOut",
+        "type": "object"
+      },
+      "SharedReportOut": {
+        "properties": {
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ReportOut"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "type",
+          "finished_at",
+          "report"
+        ],
+        "title": "SharedReportOut",
+        "type": "object"
+      },
       "TokenOut": {
         "properties": {
           "access_token": {
@@ -2336,6 +2390,49 @@
         ]
       }
     },
+    "/api/v1/interviews/shared/{token}": {
+      "get": {
+        "description": "Public, read-only view of a report someone chose to share (no login needed).\nInvalid, expired or deleted -> the same 404, so links can't be probed.",
+        "operationId": "get_shared_report_api_v1_interviews_shared__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Shared Report",
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
     "/api/v1/interviews/{interview_id}": {
       "get": {
         "operationId": "get_interview_api_v1_interviews__interview_id__get",
@@ -2642,6 +2739,55 @@
           }
         ],
         "summary": "Get Report",
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
+    "/api/v1/interviews/{interview_id}/share": {
+      "post": {
+        "description": "Create a read-only link to this finished report, valid for 7 days.",
+        "operationId": "share_report_api_v1_interviews__interview_id__share_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Interview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Share Report",
         "tags": [
           "interviews"
         ]
