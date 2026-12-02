@@ -23,7 +23,7 @@ from typing import Any, Literal
 from sqlalchemy import ColumnElement, Text, and_, any_, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import InterviewSession, KnowledgeChunk, Question, Turn
+from app.models import InterviewSession, KnowledgeChunk, PracticeAttempt, Question, Turn
 from app.services import cache, llm
 
 Kind = Literal["chunk", "question"]
@@ -228,14 +228,19 @@ async def kb_version(db: AsyncSession) -> int:
 async def recently_asked_question_ids(
     db: AsyncSession, user_id: uuid.UUID, days: int = RECENT_DAYS
 ) -> set[str]:
-    """Question ids shown to this user in interview turns during the last `days` days."""
+    """Question ids shown to this user in the last `days` days, in interviews or practice."""
     since = datetime.now(UTC) - timedelta(days=days)
     rows = await db.scalars(
         select(func.unnest(Turn.source_ids))
         .join(InterviewSession, Turn.session_id == InterviewSession.id)
         .where(InterviewSession.user_id == user_id, Turn.created_at >= since)
     )
-    return set(rows)
+    practised = await db.scalars(
+        select(PracticeAttempt.question_id).where(
+            PracticeAttempt.user_id == user_id, PracticeAttempt.created_at >= since
+        )
+    )
+    return set(rows) | {str(q) for q in practised}
 
 
 async def search(
