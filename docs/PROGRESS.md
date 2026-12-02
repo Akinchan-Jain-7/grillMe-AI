@@ -35,7 +35,9 @@ when they work on the local Docker Compose stack.
   - [x] Server: live mode (quick reactions, scoring at the end), interviewer voice, `GET /speech`
   - [x] Client: live room (avatar, speaks, listens, moves on by itself), format choice on setup
   - [x] Tests with the fake provider + stubbed OpenAI path; browser journey with a fake microphone
-  - [ ] Check with the real OpenAI voice and measure turn-taking delay (not run yet)
+  - [x] Checked with the real OpenAI voice (one full 2-question interview, 6 turns, local stack):
+        reply starts 5.3-6.6 s after the answer is sent; scoring 6 answers took 14 s; USD 0.046 logged
+        (transcription not included). Voice is streamed, so it starts in about 2 s instead of 5-8 s
 - [ ] **Owner:** create Supabase, Render, Vercel accounts (deployment.md sections 2-4)
 - [ ] Deploy, ingest + seed on Supabase, set `API_URL` variable, narrow the Vercel CSP to the Render URL
 - [ ] Demo GIF + live link in README, real results (Phase 8), tag `v1.0.0`, 3-4 resume bullets from real numbers
@@ -102,8 +104,7 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## Next steps
 
-1. Check the live interview with the real OpenAI voice (about USD 0.10): does the voice read the
-   text exactly, and how long is the pause between turns? Put the measured delay in the README.
+1. Optional: shorten the live pause further (transcribe while the person is still talking).
 2. **Owner:** create Supabase / Render / Vercel accounts (`docs/deployment.md` sections 2-4). The
    owner asked to stop before deployment; nothing is deployed until they say so.
 3. Then: deploy, ingest + seed on Supabase, set the `API_URL` repo variable, narrow the Vercel CSP

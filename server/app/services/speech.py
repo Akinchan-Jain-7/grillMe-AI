@@ -6,20 +6,18 @@ Audio is transcribed in memory and never stored or logged (privacy, brief §4).
 
 import asyncio
 import base64
-import io
 import time
 import uuid
-import wave
-from typing import Any
+from collections.abc import AsyncGenerator, AsyncIterator
 
+import openai
 from websockets.exceptions import WebSocketException
 
 from app.config import get_settings
 from app.services.llm import LLMError, Usage, _client, _record_usage, with_retries
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
-VOICE_SAMPLE_RATE = 24_000  # the Realtime API's PCM format: 24 kHz, 16-bit, mono
-VOICE_TIMEOUT_SECONDS = 20  # past this the browser's voice is the better experience
+VOICE_TIMEOUT_SECONDS = 10  # silence longer than this: the browser's voice is better
 
 
 class AudioError(Exception):
@@ -81,21 +79,74 @@ _VOICE_INSTRUCTIONS = (
 )
 
 
-async def synthesize(text: str, *, user_id: uuid.UUID | None = None) -> bytes | None:
-    """`text` as WAV audio, or None with the fake provider (the browser speaks instead).
+async def synthesize(text: str, *, user_id: uuid.UUID | None = None) -> AsyncIterator[bytes] | None:
+    """`text` as a stream of raw PCM audio, or None with the fake provider (the browser speaks).
 
-    Uses the Realtime API because OpenAI retires every /audio/speech model on 2027-01-06."""
-    settings = get_settings()
-    if settings.llm_provider == "fake":
+    Waits for the first chunk, so a voice that is down raises LLMError here, before the HTTP
+    response has started. Uses the Realtime API because OpenAI retires every /audio/speech model
+    on 2027-01-06."""
+    if get_settings().llm_provider == "fake":
         return None
+    chunks = _speak(text, user_id)
+    first = await anext(chunks)
 
+    async def stream() -> AsyncIterator[bytes]:
+        try:
+            yield first
+            async for chunk in chunks:
+                yield chunk
+        finally:
+            await chunks.aclose()  # closes the OpenAI connection if the listener left
+
+    return stream()
+
+
+async def _speak(text: str, user_id: uuid.UUID | None) -> AsyncGenerator[bytes]:
+    """One short Realtime session: send the text, yield the audio as it is generated."""
+    settings = get_settings()
     model = settings.openai_voice_model
     start = time.perf_counter()
+    failure = LLMError("The interviewer's voice is unavailable")
     try:
-        async with asyncio.timeout(VOICE_TIMEOUT_SECONDS):
-            pcm, usage = await with_retries(lambda: _speak(model, text), max_retries=1)
-    except (WebSocketException, OSError) as exc:  # TimeoutError is an OSError
-        raise LLMError("The interviewer's voice is unavailable") from exc
+        async with _client().realtime.connect(model=model) as connection:
+            await connection.session.update(
+                session={
+                    "type": "realtime",
+                    "output_modalities": ["audio"],
+                    "instructions": _VOICE_INSTRUCTIONS,
+                    "audio": {
+                        "output": {
+                            # 24 kHz, 16-bit, mono: the client (liveAudio.ts) assumes the same
+                            "format": {"type": "audio/pcm", "rate": 24000},
+                            "voice": settings.openai_voice,
+                        }
+                    },
+                }
+            )
+            await connection.conversation.item.create(
+                item={
+                    "type": "message",
+                    "role": "user",
+                    "content": [{"type": "input_text", "text": text}],
+                }
+            )
+            await connection.response.create()
+            events = aiter(connection)
+            spoke = False
+            while True:
+                event = await asyncio.wait_for(anext(events, None), VOICE_TIMEOUT_SECONDS)
+                if event is None or event.type == "error":
+                    raise failure
+                if event.type == "response.output_audio.delta":
+                    spoke = True
+                    yield base64.b64decode(event.delta)
+                elif event.type == "response.done":
+                    if event.response.status != "completed" or not spoke:
+                        raise failure
+                    usage = event.response.usage
+                    break
+    except (openai.OpenAIError, WebSocketException, OSError) as exc:  # includes TimeoutError
+        raise failure from exc
     prompt = (usage.input_tokens or 0) if usage else 0
     completion = (usage.output_tokens or 0) if usage else 0
     await _record_usage(
@@ -113,49 +164,3 @@ async def synthesize(text: str, *, user_id: uuid.UUID | None = None) -> bytes | 
         ),
         user_id,
     )
-    return _wav(pcm)
-
-
-async def _speak(model: str, text: str) -> tuple[bytes, Any]:
-    """One short Realtime session: send the text, collect the audio."""
-    pcm = bytearray()
-    async with _client().realtime.connect(model=model) as connection:
-        await connection.session.update(
-            session={
-                "type": "realtime",
-                "output_modalities": ["audio"],
-                "instructions": _VOICE_INSTRUCTIONS,
-                "audio": {
-                    "output": {
-                        "format": {"type": "audio/pcm", "rate": 24000},
-                        "voice": get_settings().openai_voice,
-                    }
-                },
-            }
-        )
-        await connection.conversation.item.create(
-            item={
-                "type": "message",
-                "role": "user",
-                "content": [{"type": "input_text", "text": text}],
-            }
-        )
-        await connection.response.create()
-        async for event in connection:
-            if event.type == "response.output_audio.delta":
-                pcm += base64.b64decode(event.delta)
-            elif event.type == "response.done" and event.response.status == "completed" and pcm:
-                return bytes(pcm), event.response.usage
-            elif event.type in ("error", "response.done"):
-                break
-    raise LLMError("The interviewer's voice is unavailable")
-
-
-def _wav(pcm: bytes) -> bytes:
-    buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(VOICE_SAMPLE_RATE)
-        wav.writeframes(pcm)
-    return buffer.getvalue()

@@ -17,10 +17,12 @@ export const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://127.0.0.1:8000'
 export const API_BASE = `${API_URL}/api/v1`
 const SLOW_MS = 2500
+const AWAKE_MS = 5 * 60_000 // a server that answered this recently isn't asleep, just busy
 
 // --- "waking up" tracking ----------------------------------------------------------------
 
 let slowCount = 0
+let lastResponseAt = -Infinity
 const slowListeners = new Set<() => void>()
 function setSlow(delta: number): void {
   slowCount = Math.max(0, slowCount + delta)
@@ -40,15 +42,18 @@ export function useServerWaking(): boolean {
   )
 }
 
-/** Run `fn`, flagging it as slow if it takes longer than SLOW_MS. */
+/** Run `fn`, flagging it as slow if it takes longer than SLOW_MS and the server may be asleep. */
 export async function trackSlow<T>(fn: () => Promise<T>): Promise<T> {
   const state = { flagged: false }
   const timer = setTimeout(() => {
+    if (Date.now() - lastResponseAt < AWAKE_MS) return
     state.flagged = true
     setSlow(1)
   }, SLOW_MS)
   try {
-    return await fn()
+    const result = await fn()
+    lastResponseAt = Date.now()
+    return result
   } finally {
     clearTimeout(timer)
     if (state.flagged) setSlow(-1)

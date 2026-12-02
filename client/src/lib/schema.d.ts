@@ -421,7 +421,8 @@ export interface paths {
         };
         /**
          * Interviewer Speech
-         * @description The interviewer's current line (reaction + question, or the goodbye) as WAV audio.
+         * @description The interviewer's current line (reaction + question, or the goodbye), streamed
+         *     while it is generated: raw PCM, 24 kHz, 16-bit, mono.
          *     204 when no AI voice is configured: the client then uses the browser's own voice.
          */
         get: operations["interviewer_speech_api_v1_interviews__interview_id__speech_get"];
@@ -2111,7 +2112,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "audio/wav": unknown;
+                    "audio/pcm": unknown;
                 };
             };
             /** @description Use the browser voice */

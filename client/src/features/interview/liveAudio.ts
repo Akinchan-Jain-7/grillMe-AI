@@ -44,30 +44,71 @@ function meter(context: AudioContext, node: AudioNode, onLevel: (level: number) 
   }
 }
 
-/** Play WAV data. Resolves when it ends or `signal` aborts. */
-export async function playAudio(
+/** Joins network chunks into whole 16-bit samples: a chunk can end in the middle of one. */
+export function createPcmDecoder() {
+  let odd: number | null = null
+  return (chunk: Uint8Array): Float32Array<ArrayBuffer> => {
+    const bytes = new Uint8Array((odd === null ? 0 : 1) + chunk.length)
+    if (odd !== null) bytes[0] = odd
+    bytes.set(chunk, bytes.length - chunk.length)
+    odd = bytes.length % 2 ? (bytes.at(-1) ?? null) : null
+    const view = new DataView(bytes.buffer)
+    const samples = new Float32Array(Math.floor(bytes.length / 2))
+    for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(i * 2, true) / 32768
+    return samples
+  }
+}
+
+/** Play raw PCM (24 kHz, 16-bit, mono) while it is still arriving. Resolves when the last chunk
+ *  has been heard or `signal` aborts. */
+export async function playPcm(
   context: AudioContext,
-  data: ArrayBuffer,
+  chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>,
   onLevel: (level: number) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const buffer = await context.decodeAudioData(data.slice(0)) // decoding empties its input
-  if (signal.aborted) return
-  const source = context.createBufferSource()
-  source.buffer = buffer
-  source.connect(context.destination)
-  const stopMeter = meter(context, source, onLevel)
-  await new Promise<void>((resolve) => {
-    source.onended = () => {
-      resolve()
+  const output = context.createGain()
+  output.connect(context.destination)
+  const stopMeter = meter(context, output, onLevel)
+  const decode = createPcmDecoder()
+  let playUntil = context.currentTime + 0.15 // small head start, so network jitter isn't heard
+  try {
+    for await (const chunk of chunks) {
+      if (signal.aborted) return
+      const samples = decode(chunk)
+      if (!samples.length) continue
+      const buffer = context.createBuffer(1, samples.length, 24_000)
+      buffer.copyToChannel(samples, 0)
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.connect(output)
+      playUntil = Math.max(playUntil, context.currentTime + 0.02)
+      source.start(playUntil)
+      playUntil += buffer.duration
     }
-    signal.addEventListener('abort', () => {
-      source.stop()
-      resolve()
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, Math.max(0, playUntil - context.currentTime) * 1000)
+      signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        resolve()
+      })
+      if (signal.aborted) resolve()
     })
-    source.start()
-  })
-  stopMeter()
+  } finally {
+    stopMeter()
+    output.disconnect()
+  }
+}
+
+/** Read a response body chunk by chunk, keeping a copy in `saved` (for "Repeat"). */
+export async function* readChunks(body: ReadableStream<Uint8Array>, saved: Uint8Array[]) {
+  const reader = body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    saved.push(value)
+    yield value
+  }
 }
 
 /** Speak with the browser's built-in voice (free, offline). Resolves even if the browser has

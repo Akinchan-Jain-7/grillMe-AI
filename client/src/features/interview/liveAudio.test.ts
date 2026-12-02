@@ -1,4 +1,5 @@
 import {
+  createPcmDecoder,
   createTurnDetector,
   END_SILENCE_MS,
   loudness,
@@ -31,6 +32,13 @@ describe('createTurnDetector', () => {
     expect(detect(LOUD, MAX_ANSWER_MS - 1)).toBe('listening')
     expect(detect(LOUD, MAX_ANSWER_MS)).toBe('finished')
   })
+})
+
+it('decodes 16-bit audio even when a chunk ends in the middle of a sample', () => {
+  const decode = createPcmDecoder()
+  // samples 16384 (00 40) and -32768 (00 80), split after three bytes
+  expect([...decode(new Uint8Array([0x00, 0x40, 0x00]))]).toEqual([0.5])
+  expect([...decode(new Uint8Array([0x80]))]).toEqual([-1])
 })
 
 it('measures loudness as the root mean square', () => {
