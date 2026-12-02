@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Download, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -181,7 +180,6 @@ function ExportCard() {
 }
 
 function DeleteCard({ disabled }: { disabled: boolean }) {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [typed, setTyped] = useState('')
   const remove = useMutation({
@@ -192,8 +190,9 @@ function DeleteCard({ disabled }: { disabled: boolean }) {
     onSuccess: () => {
       clearTokens()
       queryClient.clear()
-      toast.success('Your account and all its data were deleted.')
-      void navigate('/', { replace: true })
+      // A full page load to the landing page: a client-side navigation would race the auth
+      // guard, which sends signed-out users on /app to /login.
+      window.location.replace('/')
     },
     onError: (e) => toast.error(e.message),
   })

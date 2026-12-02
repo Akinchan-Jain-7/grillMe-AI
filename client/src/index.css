@@ -10,13 +10,13 @@
   --card: #ffffff;
   --border: #e5e5e5;
   --input: #d4d4d4;
-  --accent: #ea580c;
+  --accent: #c2410c; /* orange-700: 5.2:1 with white, passes WCAG AA */
   --accent-foreground: #ffffff;
   --accent-soft: #fff7ed;
-  --success: #15803d;
-  --warning: #b45309;
-  --danger: #b91c1c;
-  --ring: #ea580c;
+  --success: #166534;
+  --warning: #92400e;
+  --danger: #991b1b;
+  --ring: #c2410c;
   color-scheme: light;
 }
 
