@@ -67,18 +67,36 @@ More: [architecture](docs/architecture.md) · [database](docs/database.md) · [A
 
 ## Results
 
-Every number comes from [`eval/run_eval.py`](eval/run_eval.py) with the real provider. Runs with
-the free fake provider only test the pipeline and are never quoted.
+Measured with [`eval/run_eval.py`](eval/run_eval.py) on 2026-12-02 using the real provider
+(`gpt-5-mini` with reasoning effort `low`, `text-embedding-3-small`); raw output in
+[`eval/results/`](eval/results/). The whole run cost USD 0.48.
+
+**Retrieval** (50 hand-labelled queries, top 5):
+
+| Pipeline | Notes Recall@5 | Notes MRR | Question bank Recall@5 | Question bank MRR |
+|---|---|---|---|---|
+| Vector only | 0.96 | 0.897 | **0.94** | **0.900** |
+| Full-text only | 0.94 | 0.818 | 0.62 | 0.525 |
+| Hybrid (RRF) | **1.00** | 0.922 | 0.92 | 0.751 |
+| Hybrid + MMR | **1.00** | **0.927** | 0.82 | 0.732 |
+
+Hybrid + MMR is used for notes; vector-only for the question bank, where full-text search hurt
+(short questions give it little to match). Kept only what the numbers support.
 
 | Metric | Value |
 |---|---|
-| Retrieval Recall@5 / MRR, hybrid + MMR vs vector-only (50 queries) | TBD (measured in Phase 8) |
-| Question repeat rate over 5 sessions, with vs without the 7-day filter | TBD (measured in Phase 8) |
-| AI score vs human labels: Spearman / MAE (30 answers) | TBD (measured in Phase 8) |
-| Scoring consistency: std dev over 3 runs | TBD (measured in Phase 8) |
-| Question generation / answer evaluation latency (avg, p95) | TBD (measured in Phase 8) |
-| Tokens and cost per full interview | TBD (measured in Phase 8) |
-| Caching: embedding calls saved and hit rate, cold vs warm | TBD (measured in Phase 8) |
+| Question repeat rate over 5 simulated sessions | 0.76 without the 7-day filter → **0.00** with it |
+| AI score vs reference scores, 30 answers | Spearman **0.92**, mean absolute error **0.79** points (0-10) ¹ |
+| Scoring consistency (same answer, 3 runs) | mean std dev **0.25** points |
+| Question generation latency | avg 6.5 s, p95 9.9 s (streamed, so text appears sooner) |
+| Answer evaluation latency | avg 28.0 s, p95 58.8 s |
+| Tokens and cost per interview (4 planned questions + follow-ups) | ~30,000 tokens, **USD 0.034** |
+| Caching, same interview cold → warm | embedding API calls 8 → 4, cache hit rate 0 → 0.39; latency unchanged (dominated by the chat model) |
+
+¹ The reference scores were written by the developer's AI coding assistant before seeing the
+evaluator's output, not by a human interviewer, so this measures agreement with an independent
+reference rubric rather than with human experts. Answer evaluation is the slowest step; reducing
+it (a faster scoring model or `minimal` reasoning effort) is listed under future work.
 
 ## Tech stack
 
@@ -154,7 +172,7 @@ retrieval details, agent state in Postgres, token storage trade-offs, and scalab
 
 ## Future work
 
-Code-execution sandbox for coding rounds, video interviews, a cross-encoder reranker if the eval
+Faster answer scoring (a smaller scoring model or lower reasoning effort, measured with the eval), code-execution sandbox for coding rounds, video interviews, a cross-encoder reranker if the eval
 shows a gain, a worker queue for transcription, Google sign-in, multi-language support, mobile apps.
 
 ## License

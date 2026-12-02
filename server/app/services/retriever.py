@@ -33,6 +33,9 @@ CANDIDATES = 20  # top-N from each search
 RRF_K = 60
 MMR_LAMBDA = 0.7
 CACHE_TTL_SECONDS = 3600
+# Chosen from eval/results (Phase 8): for the question bank, vector-only beat hybrid on Recall@5
+# and MRR (short questions give full-text search little to match); notes keep hybrid + MMR.
+QUESTION_MODE: Mode = "vector"
 RECENT_DAYS = 7
 
 

@@ -1,0 +1,88 @@
+{
+  "provider": "openai",
+  "started": "2026-12-02T07:21:46.047694+00:00",
+  "retrieval": {
+    "queries": 50,
+    "chunks": {
+      "vector": {
+        "recall_at_5": 0.96,
+        "mrr": 0.897
+      },
+      "fts": {
+        "recall_at_5": 0.94,
+        "mrr": 0.818
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr": 0.922
+      },
+      "hybrid_mmr": {
+        "recall_at_5": 1.0,
+        "mrr": 0.927
+      }
+    },
+    "questions": {
+      "vector": {
+        "recall_at_5": 0.94,
+        "mrr": 0.9
+      },
+      "fts": {
+        "recall_at_5": 0.62,
+        "mrr": 0.525
+      },
+      "hybrid": {
+        "recall_at_5": 0.92,
+        "mrr": 0.751
+      },
+      "hybrid_mmr": {
+        "recall_at_5": 0.82,
+        "mrr": 0.732
+      }
+    }
+  },
+  "repeat": {
+    "without_filter": {
+      "questions": 25,
+      "repeats": 19,
+      "repeat_rate": 0.76
+    },
+    "with_filter": {
+      "questions": 25,
+      "repeats": 0,
+      "repeat_rate": 0.0
+    }
+  },
+  "scoring": {
+    "answers": 30,
+    "spearman": 0.919,
+    "mae": 0.79,
+    "mean_std_dev_3_runs": 0.25
+  },
+  "performance": {
+    "interviews": 3,
+    "question_generation_ms": {
+      "avg": 6493,
+      "p95": 9860
+    },
+    "answer_evaluation_ms": {
+      "avg": 27980,
+      "p95": 58797
+    },
+    "tokens_per_interview": 30027,
+    "cost_usd_per_interview": 0.03364
+  },
+  "caching": {
+    "cold": {
+      "embedding_api_calls": 8,
+      "cache_hit_rate": 0.0,
+      "avg_question_ms": 5114
+    },
+    "warm": {
+      "embedding_api_calls": 4,
+      "cache_hit_rate": 0.385,
+      "avg_question_ms": 5340
+    },
+    "embedding_calls_saved": 4,
+    "latency_change_pct": 4.4
+  }
+}

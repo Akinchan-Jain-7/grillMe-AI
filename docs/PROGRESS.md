@@ -14,7 +14,7 @@ Source of truth for where the build is. Updated at the end of every session.
 | 5 | Frontend core + MVP (local) | `phase-5-frontend-mvp` | ✅ merged (#35), `v0.5.0` |
 | 6 | Voice, practice, dashboard, settings, admin | `phase-6-features` | ✅ merged (#41), `v0.6.0` |
 | 7 | Hardening + e2e | `phase-7-hardening` | ✅ merged (#43), `v0.7.0` |
-| 8 | Evaluation | `phase-8-evaluation` | 🟡 tooling done, waiting on owner inputs |
+| 8 | Evaluation | `phase-8-results` | 🟡 real results measured, PR open |
 | 9 | Production deployment + polish | `phase-9-production` | 🟡 polish done; deploy waiting on owner accounts |
 
 **Plan change (D6):** the owner decided to deploy only in Phase 9. Phases 1 and 5 are "done"
@@ -44,10 +44,11 @@ when they work on the local Docker Compose stack.
 - [x] `eval/run_eval.py`: retrieval (Recall@5, MRR per mode), repeat rate, scoring reliability (Spearman, MAE, std dev over 3 runs), performance (avg/p95, tokens, cost), caching (cold vs warm)
 - [x] Labelling sheet: `eval/answers_labeled.json` (30 answers, strong/partial/weak per question, one injection attempt)
 - [x] Dry run with the fake provider: every section runs end to end (numbers not quoted; D20)
-- [ ] **Owner:** label the 30 answers (`human_overall`, 0-10)
-- [ ] **Owner:** add `OPENAI_API_KEY` to the local `.env` with a monthly spending limit (steps in `docs/deployment.md`)
-- [ ] Real runs: `LLM_PROVIDER=openai`, all sections; results JSON committed to `eval/results/`
-- [ ] README results table filled with the real numbers; keep or drop MMR based on the numbers
+- [x] Reference scores for the 30 answers (owner chose not to label; written by the AI assistant and disclosed, D22)
+- [x] Owner added an OpenAI key (local `.env`, never committed) and credits
+- [x] Real runs on a separate `grillme_eval` database: all sections; results in `eval/results/` (cost USD 0.48)
+- [x] README results table filled; question bank switched to vector-only, notes keep hybrid + MMR (D22)
+- [x] Fixed from the real run: reasoning-effort setting + 60 s timeout; embedding model in the content hash
 - [ ] PR, merge, tag `v0.8.0`
 
 ### Decisions with trade-offs
@@ -94,14 +95,13 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
   5433 (Postgres) and 6380 (Redis). Override with `POSTGRES_PORT` / `REDIS_PORT` in `.env`.
 - On Windows, the test suite needs the compose Postgres running (`docker compose up -d db`).
 
-## Next steps (all need the owner)
+## Next steps
 
-1. Label `eval/answers_labeled.json` (30 answers, `human_overall` 0-10).
-2. Add `OPENAI_API_KEY` (with a monthly budget) to the local `.env`; then run
-   `uv run python ../eval/run_eval.py` from `server/` with `LLM_PROVIDER=openai`, commit
-   `eval/results/`, fill the README results table, tag `v0.8.0`.
-3. Create Supabase / Render / Vercel accounts (`docs/deployment.md`); then deploy, seed, record a
-   demo GIF, add the live link, tag `v1.0.0`.
+1. Merge the Phase 8 results PR, tag `v0.8.0`.
+2. **Owner:** create Supabase / Render / Vercel accounts (`docs/deployment.md` sections 2-4). The
+   owner asked to stop before deployment; nothing is deployed until they say so.
+3. Then: deploy, ingest + seed on Supabase, set the `API_URL` repo variable, narrow the Vercel CSP
+   to the Render URL, demo GIF + live link in README, tag `v1.0.0`, resume bullets.
 
 ## Run locally (PowerShell)
 

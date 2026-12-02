@@ -286,7 +286,13 @@ async def _find_seed(
         Filters(topics=(topic,)),
     ):
         hits = await retriever.search(
-            db, query, kind="question", filters=filters, k=1, exclude_ids=exclude
+            db,
+            query,
+            kind="question",
+            filters=filters,
+            k=1,
+            exclude_ids=exclude,
+            mode=retriever.QUESTION_MODE,
         )
         if hits:
             return hits[0]

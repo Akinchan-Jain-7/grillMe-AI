@@ -145,6 +145,7 @@ async def daily_question_ids(db: AsyncSession, user_id: uuid.UUID) -> list[str]:
                 db,
                 f"{topic} interview question",
                 kind="question",
+                mode=retriever.QUESTION_MODE,
                 filters=retriever.Filters(topics=(topic,)),
                 k=1,
                 exclude_ids=exclude,

@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     # Low temperature makes scoring more consistent. Leave unset for models that only accept
     # their default temperature (e.g. reasoning models).
     eval_temperature: float | None = None
-    llm_timeout_seconds: float = 30
+    # minimal | low | medium | high for reasoning models; empty for models without reasoning.
+    openai_reasoning_effort: str = "low"
+    llm_timeout_seconds: float = 60
     llm_max_retries: int = 3
     price_chat_input_per_1k: float = 0.00025
     price_chat_output_per_1k: float = 0.002

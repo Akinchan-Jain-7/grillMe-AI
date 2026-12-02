@@ -130,3 +130,22 @@ async def test_retrieval_eval_set_references_real_refs() -> None:
     for item in eval_set["queries"]:
         assert set(item["chunks"]) <= chunk_refs, item["query"]
         assert set(item["questions"]) <= question_refs, item["query"]
+
+
+async def test_changing_embedding_model_re_embeds_everything(
+    tmp_path: Path, db: AsyncSession, settings: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: vectors from different embedding models must never be mixed."""
+    write_kb(tmp_path, {"os": NOTE}, [QUESTION])
+    await ingest(db, tmp_path)
+    assert (await ingest(db, tmp_path)).chunks_embedded == 0
+    monkeypatch.setattr(settings, "openai_embed_model", "another-embedding-model")
+    monkeypatch.setattr(settings, "llm_provider", "openai")
+    from app.services import llm
+
+    async def fake_openai_embed(texts: list[str], **_: object) -> list[list[float]]:
+        return [llm.fake_embedding(t) for t in texts]
+
+    monkeypatch.setattr(llm, "embed", fake_openai_embed)
+    report = await ingest(db, tmp_path)
+    assert (report.chunks_embedded, report.questions_embedded) == (2, 1)
