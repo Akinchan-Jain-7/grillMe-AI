@@ -144,10 +144,10 @@ def _model(kind: ModelKind) -> str:
     return s.openai_eval_model if kind == "eval" else s.openai_chat_model
 
 
-def _reasoning_effort() -> Any:
+def _reasoning_effort(override: str | None = None) -> Any:
     """Reasoning models (e.g. gpt-5-mini) think before answering; "low" keeps latency
     reasonable for an interactive app. Empty setting = model default (for older models)."""
-    effort = get_settings().openai_reasoning_effort
+    effort = get_settings().openai_reasoning_effort if override is None else override
     return effort or openai.omit
 
 
@@ -166,8 +166,10 @@ async def chat_structured[M: BaseModel](
     kind: ModelKind = "chat",
     user_id: uuid.UUID | None = None,
     temperature: float | None = None,
+    effort: str | None = None,
 ) -> M:
     """Ask the model for JSON matching `schema`. Invalid output is retried once.
+    `effort` overrides OPENAI_REASONING_EFFORT for calls where speed matters most.
     `temperature=None` uses the model default (some reasoning models accept no other)."""
     if _is_fake():
         responder = fake_responders.get(feature)
@@ -187,7 +189,7 @@ async def chat_structured[M: BaseModel](
                 messages=messages,  # type: ignore[arg-type]
                 response_format=schema,
                 temperature=openai.omit if temperature is None else temperature,
-                reasoning_effort=_reasoning_effort(),
+                reasoning_effort=_reasoning_effort(effort),
             )
         )
         usage = response.usage

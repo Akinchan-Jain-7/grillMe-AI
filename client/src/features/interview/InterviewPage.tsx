@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Flag, Lightbulb, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import { Timer } from '@/components/ui/timer'
 import { api, formBody, unwrap, type Schemas } from '@/lib/api'
 import { streamEvents } from '@/lib/sse'
 
+import { LiveRoom } from './LiveRoom'
 import { VoiceRecorder } from './VoiceRecorder'
 
 interface LiveQuestion {
@@ -34,12 +35,8 @@ function speak(text: string) {
   window.speechSynthesis.speak(new SpeechSynthesisUtterance(text))
 }
 
-export default function InterviewPage() {
-  const { id = '' } = useParams()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-
-  const detail = useQuery({
+function useInterview(id: string) {
+  return useQuery({
     queryKey: ['interview', id],
     queryFn: async () =>
       unwrap(
@@ -48,6 +45,21 @@ export default function InterviewPage() {
         }),
       ),
   })
+}
+
+/** Opens the spoken room or the text interview, depending on how it was set up. */
+export default function InterviewPage() {
+  const { id = '' } = useParams()
+  const detail = useInterview(id)
+  if (!detail.data?.progress.live) return <TextInterview id={id} />
+  if (detail.data.status !== 'active') return <Navigate to={`/app/report/${id}`} replace />
+  return <LiveRoom key={id} interview={detail.data} />
+}
+
+function TextInterview({ id }: { id: string }) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const detail = useInterview(id)
 
   const [stage, setStage] = useState<Stage>('loading')
   const [streamText, setStreamText] = useState('')
@@ -102,7 +114,7 @@ export default function InterviewPage() {
 
   // Start (or resume) when the interview loads.
   useEffect(() => {
-    if (!detail.data || stage !== 'loading') return
+    if (!detail.data || detail.data.progress.live || stage !== 'loading') return
     if (detail.data.status !== 'active') {
       void navigate(`/app/report/${id}`, { replace: true })
       return
@@ -355,7 +367,7 @@ export default function InterviewPage() {
         </Card>
       ) : null}
 
-      {stage === 'feedback' && result ? (
+      {stage === 'feedback' && result?.evaluation ? (
         <FeedbackCard
           result={result.evaluation}
           finished={finishedNow}

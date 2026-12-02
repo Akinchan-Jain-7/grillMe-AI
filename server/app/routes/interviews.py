@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import select
 
 from app.deps import DB, CurrentUser, PageParams, get_owned, limit_by_user, paginate
@@ -58,6 +58,7 @@ async def create_interview(body: InterviewCreate, user: CurrentUser, db: DB) -> 
         config = interviewer.resolve_config(
             body.preset, body.type, body.role, body.difficulty, body.num_questions
         )
+        config["live"] = body.live
         session = await interviewer.create_session(db, user.id, config, resume, jd)
     except InterviewError as exc:
         raise _http(exc) from None
@@ -176,6 +177,30 @@ async def stream_next_question(
     )
 
 
+@router.get(
+    "/{interview_id}/speech",
+    dependencies=[Depends(limit_by_user("speech", "rate_limit_speech"))],
+    responses={200: {"content": {"audio/wav": {}}}, 204: {"description": "Use the browser voice"}},
+    response_class=Response,
+)
+async def interviewer_speech(interview_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
+    """The interviewer's current line (reaction + question, or the goodbye) as WAV audio.
+    204 when no AI voice is configured: the client then uses the browser's own voice."""
+    session = await get_owned(db, InterviewSession, interview_id, user)
+    turn_id = session.state.get("current_turn_id")
+    turn = await db.get(Turn, uuid.UUID(turn_id)) if turn_id else None
+    try:
+        text = interviewer.current_speech(session, turn.question if turn else None)
+    except InterviewError as exc:
+        raise _http(exc) from None
+    user_id = user.id
+    await db.commit()  # don't hold a transaction open while the voice is generated
+    audio = await speech.synthesize(text, user_id=user_id)
+    if audio is None:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
 # --- answering -----------------------------------------------------------------------------
 
 
@@ -193,16 +218,19 @@ async def _answer(
         )
     except InterviewError as exc:
         raise _http(exc) from None
-    scores = dict(turn.scores or {})
-    return AnswerOut(
-        turn_id=turn.id,
-        evaluation=EvaluationOut(
+    evaluation = None
+    if not interviewer.is_live(session):
+        scores = dict(turn.scores or {})
+        evaluation = EvaluationOut(
             overall=float(scores.pop("overall", 0.0)),
             citations=list(scores.pop("citations", [])),
             scores={k: int(v) for k, v in scores.items()},
             feedback=(turn.feedback or "").splitlines(),
             ideal_answer=turn.ideal_answer or "",
-        ),
+        )
+    return AnswerOut(
+        turn_id=turn.id,
+        evaluation=evaluation,
         status=session.status,
         progress=Progress(**interviewer.progress(session)),
         transcript=text if mode == "voice" else None,

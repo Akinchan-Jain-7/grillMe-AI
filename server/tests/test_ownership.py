@@ -81,6 +81,7 @@ ROUTES: list[Case] = [
     Case("GET", "/interviews/presets", SELF),
     Case("GET", "/interviews/{interview_id}", OWNER_ONLY),
     Case("GET", "/interviews/{interview_id}/stream", OWNER_ONLY),
+    Case("GET", "/interviews/{interview_id}/speech", {**OWNER_ONLY, "owner": 204}),  # fake voice
     Case("POST", "/interviews/{interview_id}/answer", OWNER_ONLY, body=lambda _: {"text": "hi"}),
     Case("POST", "/interviews/{interview_id}/skip", OWNER_ONLY),
     Case("POST", "/interviews/{interview_id}/hint", OWNER_ONLY),

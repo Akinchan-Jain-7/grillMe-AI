@@ -412,6 +412,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/interviews/{interview_id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interviewer Speech
+         * @description The interviewer's current line (reaction + question, or the goodbye) as WAV audio.
+         *     204 when no AI voice is configured: the client then uses the browser's own voice.
+         */
+        get: operations["interviewer_speech_api_v1_interviews__interview_id__speech_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interviews/{interview_id}/stream": {
         parameters: {
             query?: never;
@@ -669,7 +690,7 @@ export interface components {
         };
         /** AnswerOut */
         AnswerOut: {
-            evaluation: components["schemas"]["EvaluationOut"];
+            evaluation: components["schemas"]["EvaluationOut"] | null;
             progress: components["schemas"]["Progress"];
             /** Status */
             status: string;
@@ -798,6 +819,11 @@ export interface components {
             difficulty?: ("easy" | "medium" | "hard") | null;
             /** Jd Id */
             jd_id?: string | null;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
             /** Num Questions */
             num_questions?: number | null;
             /** Preset */
@@ -1103,6 +1129,8 @@ export interface components {
         Progress: {
             /** Is Followup */
             is_followup: boolean;
+            /** Live */
+            live: boolean;
             /** Phase */
             phase: string;
             /** Question Number */
@@ -2054,6 +2082,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AnswerOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interviewer_speech_api_v1_interviews__interview_id__speech_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description Use the browser voice */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

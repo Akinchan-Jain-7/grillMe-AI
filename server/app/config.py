@@ -35,13 +35,16 @@ class Settings(BaseSettings):
     openai_chat_model: str = "gpt-5-mini"
     openai_eval_model: str = "gpt-5-mini"
     openai_embed_model: str = "text-embedding-3-small"
-    openai_stt_model: str = "gpt-4o-mini-transcribe"
+    openai_stt_model: str = "gpt-transcribe"
+    openai_voice_model: str = "gpt-realtime-2.1-mini"
+    openai_voice: str = "marin"
     embed_dimensions: int = 1536
     # Low temperature makes scoring more consistent. Leave unset for models that only accept
     # their default temperature (e.g. reasoning models).
     eval_temperature: float | None = None
     # minimal | low | medium | high for reasoning models; empty for models without reasoning.
     openai_reasoning_effort: str = "low"
+    openai_live_reasoning_effort: str = "minimal"  # quick reactions in live interviews
     llm_timeout_seconds: float = 60
     llm_max_retries: int = 3
     price_chat_input_per_1k: float = 0.00025
@@ -49,6 +52,8 @@ class Settings(BaseSettings):
     price_eval_input_per_1k: float = 0.00025
     price_eval_output_per_1k: float = 0.002
     price_embed_input_per_1k: float = 0.00002
+    price_voice_input_per_1k: float = 0.0006
+    price_voice_output_per_1k: float = 0.02
 
     max_sessions_per_day: int = 5
     demo_max_sessions_per_day: int = 3
@@ -61,6 +66,7 @@ class Settings(BaseSettings):
     rate_limit_register: str = "5/hour"
     rate_limit_answer: str = "30/minute"
     rate_limit_audio: str = "10/minute"
+    rate_limit_speech: str = "20/minute"
     rate_limit_forgot_password: str = "3/hour"
 
     smtp_host: str = "127.0.0.1"

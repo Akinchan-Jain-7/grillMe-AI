@@ -23,7 +23,9 @@ sources, and turns the session into a report and a daily practice plan.
   analyst, HR round) or a custom round: technical, HR, mixed or **project deep-dive**.
 - **A real interviewer:** questions grounded in your projects, the JD's gaps and a curated
   knowledge base (RAG), streamed live; up to two follow-ups when an answer is shallow.
-- **Answer by text or voice**, with a timer, one hint (−1) or skip.
+- **Live voice interview:** an AI interviewer speaks each question, listens to your answer, reacts,
+  probes shallow answers and moves on by itself. Everything is scored at the end.
+- **Or a text interview** (type or record), with a timer, one hint (−1) or skip.
 - **Rubric feedback:** correctness, depth, clarity, structure (STAR for HR), 2-3 specific bullets
   and an ideal-answer outline citing the notes.
 - **Reports, practice and progress:** per-topic breakdown, strengths and weak topics, 5 daily
@@ -168,6 +170,8 @@ retrieval details, agent state in Postgres, token storage trade-offs, and scalab
 - Free hosting sleeps when idle, so the first request can take up to a minute (the app says so).
 - Scanned (image-only) PDFs aren't supported (no OCR).
 - The 2-minute voice limit is enforced in the browser; the server caps size, not duration.
+- In a live interview the end of an answer is a 3-second pause, so a noisy room may need the
+  "I'm done" button. Turn-taking speed with the real AI voice: TBD (not measured yet).
 - Scores are guidance from an AI, calibrated against one person's labels.
 
 ## Future work
