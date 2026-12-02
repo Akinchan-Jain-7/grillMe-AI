@@ -94,9 +94,9 @@ export function AppLayout() {
     <div className="flex min-h-dvh flex-col">
       <WakingBanner />
       <header className="border-border bg-background/90 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
           <Link to="/app" aria-label="Dashboard">
-            <Logo />
+            <Logo compact />
           </Link>
           <nav className="flex items-center gap-1" aria-label="Main">
             {(me.data?.role === 'admin' ? [...NAV, ADMIN_NAV] : NAV).map(
@@ -108,7 +108,7 @@ export function AppLayout() {
                   aria-label={label}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                      'inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium sm:px-3',
                       isActive
                         ? 'bg-muted text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
