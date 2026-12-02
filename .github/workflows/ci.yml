@@ -68,7 +68,7 @@ jobs:
           DATABASE_URL: postgresql+psycopg://grillme:grillme@127.0.0.1:5433/grillme
         run: uv run alembic upgrade head && uv run alembic check
       - name: Tests with coverage
-        run: uv run pytest --cov=app --cov-report=term-missing
+        run: uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=90
       - name: Coverage on services >= 80%
         run: uv run coverage report --include="app/services/*" --fail-under=80
 
@@ -123,6 +123,39 @@ jobs:
             echo "::error::API types are out of date. Run export_openapi (server) and npm run gen:api (client), then commit."
             exit 1
           }
+
+  # End-to-end journeys (Playwright) against the full Docker stack with the fake AI provider.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Start the stack
+        run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Load knowledge base and demo account
+        run: |
+          docker compose exec -T server python -m scripts.ingest
+          docker compose exec -T server python -m scripts.seed_demo
+      - name: Install Playwright
+        working-directory: client
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Run journeys
+        working-directory: client
+        run: npm run e2e
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: client/playwright-report
+          retention-days: 7
+      - name: Server logs on failure
+        if: failure()
+        run: docker compose logs server --tail 200
 
   # The API image builds (multi-stage, non-root).
   server-image:
