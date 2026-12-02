@@ -31,3 +31,51 @@ Request lifecycle for `GET /api/v1/users/me`:
 Design rules: routes are thin, services own transactions (they call `commit()`), the API holds
 no state between requests (Redis is required only when running several instances), and every
 external AI call goes through `services/llm.py` with timeouts, retries and usage logging.
+
+## System diagram
+
+```mermaid
+flowchart LR
+  subgraph Client["Browser: React SPA (Vercel / nginx)"]
+    UI[Pages: setup, interview room, report,<br/>practice, dashboard, settings, admin]
+    API_TS[lib/api.ts<br/>typed client + token refresh]
+    SSE_TS[lib/sse.ts<br/>SSE over fetch]
+  end
+  subgraph Server["FastAPI (Docker, Render)"]
+    MW[middleware: request id, JSON logs,<br/>security headers, body limit, CORS]
+    R[routes: auth, users, resumes, jobs, matches,<br/>interviews, practice, dashboard, admin, system]
+    S[services: parser, matcher, retriever,<br/>interviewer (LangGraph), evaluator,<br/>practice, reports, mail]
+    P[llm.py / speech.py<br/>openai or fake + retries + usage logs]
+    C[cache.py<br/>Redis or memory]
+  end
+  DB[(PostgreSQL + pgvector)]
+  OAI[OpenAI]
+  UI --> API_TS --> MW
+  UI --> SSE_TS --> MW
+  MW --> R --> S
+  S --> P --> OAI
+  S --> C
+  S --> DB
+```
+
+## One interview answer, end to end
+
+```mermaid
+sequenceDiagram
+  participant U as Browser
+  participant A as API
+  participant G as LangGraph agent
+  participant DB as Postgres
+  participant AI as LLM (openai | fake)
+  U->>A: POST /interviews/{id}/answer {text}
+  A->>DB: SELECT session FOR UPDATE (phase must be await_answer)
+  A->>G: run(entry="answer", state)
+  G->>AI: evaluate (rubric, answer as delimited data)
+  G->>G: clamp + weight scores, decide: follow-up / next / finish
+  G->>DB: save turn scores, mastery, new state (same transaction)
+  A-->>U: evaluation + progress
+  U->>A: GET /interviews/{id}/stream
+  A->>AI: stream next question tokens
+  A-->>U: SSE token... question, done
+  A->>DB: save the new turn
+```
