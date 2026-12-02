@@ -265,3 +265,20 @@ Documented, not built (brief §4):
   client coverage gate yet: the client's critical paths are covered by e2e instead.
 - **Rate limits in e2e:** each run registers two users, within the 5/hour register limit. Local
   reruns within an hour may hit it; `docker compose restart server` resets the in-memory counters.
+
+## D20. How the evaluation works (and what isn't measured yet)
+
+- **One script, five sections** (`eval/run_eval.py`): retrieval (Recall@5, MRR per mode on 50
+  labelled queries), repeat rate (5 simulated sessions, with/without the 7-day filter), scoring
+  reliability (Spearman + MAE vs human labels, std dev over 3 runs), performance (avg/p95 latency,
+  tokens and cost per interview from `usage_logs`) and caching (same interview cold vs warm).
+- **Fake runs never count:** with `LLM_PROVIDER=fake` results go to `eval/results/fake/`
+  (git-ignored) and the script prints a warning. Only `LLM_PROVIDER=openai` results in
+  `eval/results/` are quoted in the README.
+- **Recall@5 definition:** share of a query's relevant refs found in the top 5, averaged over
+  queries; MRR uses the rank of the first relevant ref (top 20 searched).
+- **Scoring labels come from the owner:** 30 answers (3 per question, strong / partial / weak,
+  including one prompt-injection attempt) in `eval/answers_labeled.json`; the section is skipped
+  until at least 10 are labelled.
+- **No metrics in the README until the real runs:** every results cell stays
+  `TBD (measured in Phase 8)` until then (brief rule 3).
