@@ -8,7 +8,7 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
@@ -28,7 +28,7 @@ from app.schemas import (
     ReportOut,
     TurnOut,
 )
-from app.services import interviewer
+from app.services import interviewer, speech
 from app.services.interviewer import InterviewError
 from app.services.llm import LLMError
 
@@ -157,11 +157,16 @@ async def stream_next_question(
 
 
 async def _answer(
-    db: DB, interview_id: uuid.UUID, user_id: uuid.UUID, text: str, skipped: bool
+    db: DB,
+    interview_id: uuid.UUID,
+    user_id: uuid.UUID,
+    text: str,
+    skipped: bool,
+    mode: str = "text",
 ) -> AnswerOut:
     try:
         turn, session = await interviewer.submit_answer(
-            db, interview_id, user_id, text=text, skipped=skipped
+            db, interview_id, user_id, text=text, skipped=skipped, mode=mode
         )
     except InterviewError as exc:
         raise _http(exc) from None
@@ -177,6 +182,7 @@ async def _answer(
         ),
         status=session.status,
         progress=Progress(**interviewer.progress(session)),
+        transcript=text if mode == "voice" else None,
     )
 
 
@@ -187,6 +193,26 @@ async def _answer(
 async def answer(interview_id: uuid.UUID, body: AnswerIn, user: CurrentUser, db: DB) -> AnswerOut:
     """Scores the answer and decides what's next. Answering the same question twice: 409."""
     return await _answer(db, interview_id, user.id, body.text, skipped=False)
+
+
+@router.post(
+    "/{interview_id}/answer-audio",
+    dependencies=[Depends(limit_by_user("audio", "rate_limit_audio"))],
+)
+async def answer_audio(
+    interview_id: uuid.UUID, file: UploadFile, user: CurrentUser, db: DB
+) -> AnswerOut:
+    """Voice answer: transcribed in memory (never stored), then scored like a text answer."""
+    await get_owned(db, InterviewSession, interview_id, user)
+    data = await file.read(speech.MAX_AUDIO_BYTES + 1)
+    try:
+        speech.validate_audio(data)
+    except speech.AudioError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    transcript = await speech.transcribe(data, file.filename or "answer.webm", user_id=user.id)
+    if not transcript.strip():
+        raise HTTPException(422, "We couldn't hear anything in that recording. Try again?")
+    return await _answer(db, interview_id, user.id, transcript[:6000], skipped=False, mode="voice")
 
 
 @router.post(

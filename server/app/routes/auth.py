@@ -68,6 +68,18 @@ async def login(body: LoginIn, db: DB) -> TokenOut:
     return TokenOut(access_token=pair.access_token, refresh_token=pair.refresh_token)
 
 
+@router.post("/demo", dependencies=[Depends(limit_by_ip("demo", "rate_limit_login_ip"))])
+async def demo_login(db: DB) -> TokenOut:
+    """ "Try demo": log into the shared, read-only demo account created by
+    scripts/seed_demo.py. No password needed, so none is shipped in the web app."""
+    user = await db.scalar(select(User).where(User.is_demo, User.is_active).limit(1))
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "The demo isn't set up on this server")
+    pair = await issue_token_pair(db, user.id)
+    await db.commit()
+    return TokenOut(access_token=pair.access_token, refresh_token=pair.refresh_token)
+
+
 @router.post("/refresh")
 async def refresh(body: RefreshIn, db: DB) -> TokenOut:
     try:

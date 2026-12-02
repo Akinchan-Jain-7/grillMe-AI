@@ -15,7 +15,18 @@ from app.middleware import (
     SecurityHeadersMiddleware,
     setup_logging,
 )
-from app.routes import auth, interviews, jobs, matches, resumes, system, users
+from app.routes import (
+    admin,
+    auth,
+    dashboard,
+    interviews,
+    jobs,
+    matches,
+    practice,
+    resumes,
+    system,
+    users,
+)
 from app.services.llm import LLMError
 
 API_PREFIX = "/api/v1"
@@ -54,6 +65,9 @@ def create_app() -> FastAPI:
         jobs.router,
         matches.router,
         interviews.router,
+        practice.router,
+        dashboard.router,
+        admin.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
 

@@ -70,6 +70,7 @@ class Settings(BaseSettings):
 
     demo_password: str = Field(default="change-me-demo")
     admin_email: str = "admin@grillme.local"
+    admin_password: str = ""  # seed_demo creates the admin only when this is set
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -256,6 +256,7 @@ class AnswerOut(BaseModel):
     evaluation: EvaluationOut
     status: str
     progress: Progress
+    transcript: str | None = None  # set for voice answers
 
 
 class HintOut(BaseModel):
@@ -272,3 +273,90 @@ class ReportOut(BaseModel):
     strengths: list[str]
     weak_topics: list[str]
     next_steps: list[str]
+
+
+# --- practice, dashboard, admin ------------------------------------------------------------
+
+
+class PracticeAttemptOut(BaseModel):
+    overall: float
+    scores: dict[str, int]
+    feedback: list[str]
+    ideal_answer: str
+    citations: list[str]
+
+
+class PracticeItem(BaseModel):
+    question_id: uuid.UUID
+    topic: str
+    difficulty: str
+    text: str
+    attempt: PracticeAttemptOut | None
+
+
+class PracticeToday(BaseModel):
+    date: str
+    items: list[PracticeItem]
+
+
+class PracticeAnswerIn(RequestModel):
+    text: str = Field(min_length=1, max_length=6000)
+
+
+class TrendPoint(BaseModel):
+    session_id: uuid.UUID
+    date: datetime
+    score: float
+    type: str
+
+
+class MasteryOut(BaseModel):
+    topic: str
+    score: float
+    attempts: int
+    due_at: datetime
+
+
+class DashboardOut(BaseModel):
+    score_trend: list[TrendPoint]
+    mastery: list[MasteryOut]
+    sessions_this_week: int
+    streak_days: int
+    recent: list[InterviewOut]
+
+
+class UsageDay(BaseModel):
+    date: str
+    calls: int
+    tokens: int
+    cost_usd: float
+    cache_hit_rate: float
+
+
+class UsageFeature(BaseModel):
+    feature: str
+    calls: int
+    tokens: int
+    cost_usd: float
+    avg_latency_ms: int
+
+
+class UsageOut(BaseModel):
+    days: int
+    total_calls: int
+    total_tokens: int
+    total_cost_usd: float
+    cache_hit_rate: float
+    users: int
+    per_day: list[UsageDay]
+    per_feature: list[UsageFeature]
+
+
+class IngestOut(BaseModel):
+    kb_version: int
+    chunks_total: int
+    chunks_embedded: int
+    chunks_deleted: int
+    questions_total: int
+    questions_embedded: int
+    questions_deleted: int
