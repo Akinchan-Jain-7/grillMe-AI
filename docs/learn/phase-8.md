@@ -1,8 +1,19 @@
 # Phase 8 — Evaluation (study guide)
 
-> Status: the evaluation tooling is built and dry-run with the fake provider. The real numbers
-> need two inputs from the owner: the 30 human labels in `eval/answers_labeled.json` and an
-> OpenAI API key. Until then every results cell in the README says `TBD (measured in Phase 8)`.
+> Status: measured with the real provider on 2026-12-02 (results in the README and
+> `eval/results/`). The 30 reference scores were written by the AI assistant, not a human
+> interviewer (the owner chose not to label), and the README discloses this.
+
+## What the numbers told us
+
+- Notes: hybrid + MMR is best (Recall@5 1.00, MRR 0.927). Question bank: vector-only is best
+  (0.94 / 0.90); full-text search hurts on one-sentence questions, so the app now uses vector-only
+  there. That's "keep a technique only if eval shows it helps" in practice.
+- The 7-day filter takes the repeat rate from 0.76 to 0.00.
+- The scorer agrees with the reference scores (Spearman 0.92, MAE 0.79) and is consistent
+  (std dev 0.25 over 3 runs).
+- Answer evaluation is slow (avg 28 s, p95 59 s); a 4-question interview costs about USD 0.034.
+- Caching halves embedding calls but doesn't change latency, because the chat model dominates.
 
 ## What we built and why
 

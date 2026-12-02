@@ -297,3 +297,24 @@ Documented, not built (brief §4):
   progress chart is covered by the dashboard's mastery chart.
 - **README restructured recruiter-first**; results and the live link stay `TBD` until Phase 8
   runs and the Phase 9 deploy.
+
+## D22. What the Phase 8 numbers changed
+
+- **Question-bank retrieval switched to vector-only** (`retriever.QUESTION_MODE`): it scored
+  Recall@5 0.94 / MRR 0.90 vs 0.82 / 0.73 for hybrid + MMR. Questions are one sentence, so
+  full-text search adds noise (0.62 / 0.53 alone). Notes keep hybrid + MMR (1.00 / 0.927, best).
+- **Reasoning effort setting (`OPENAI_REASONING_EFFORT`, default `low`) and a 60 s timeout:**
+  the first real run failed because `gpt-5-mini` scoring calls took ~24 s with default reasoning
+  against a 30 s timeout. `minimal` was faster in a quick probe (~13 s vs ~20 s) but scored the
+  same answer noticeably higher; `low` was kept for scoring quality. Answer evaluation is still
+  slow (avg 28 s, p95 59 s): the main open performance item.
+- **Embedding model in the content hash:** switching from the fake to the real embedding model
+  didn't re-embed unchanged chunks, which would have mixed vectors from two models in one index.
+  The model name is now part of the hash (regression test added).
+- **Reference labels are AI-written:** the owner chose not to label; the scores in
+  `eval/answers_labeled.json` were written by the AI assistant before seeing evaluator output and
+  the README says so. Spearman 0.92 / MAE 0.79 is agreement with that reference, not with humans.
+- **Caching:** embeddings and retrieval are cached well (embedding calls halved warm), but
+  end-to-end latency didn't change because the chat model dominates; the cache's value is cost
+  and provider load rather than speed.
+- **Eval isolation:** real runs use a separate `grillme_eval` database so dev data isn't touched.

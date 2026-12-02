@@ -1,8 +1,7 @@
 # GrillMe AI: interview guide
 
 How to present this project in an interview, and answers to the questions you'll get. Every
-number you quote must come from `eval/results/` (Phase 8); until then say "I measured X with my
-eval script" only for numbers that exist.
+number you quote must come from `eval/results/` (Phase 8).
 
 ## The 60-second pitch
 
@@ -72,8 +71,11 @@ free and deterministic; the real provider path is tested with a stub client.
 
 **How did you evaluate it?** Recall@5 and MRR on 50 labelled queries for each retrieval mode;
 repeat rate over simulated sessions; Spearman correlation and MAE between the AI's scores and my
-own labels on 30 answers, plus score spread over 3 runs; latency and cost per interview; cache
-savings cold vs warm. Numbers: `TBD (measured in Phase 8)`.
+reference scores on 30 answers, plus score spread over 3 runs; latency and cost per interview;
+cache savings cold vs warm. Numbers (README): notes Recall@5 1.00 / MRR 0.93 with hybrid + MMR;
+question bank 0.94 / 0.90 with vector-only (so I switched it); repeat rate 0.76 → 0 with the
+filter; Spearman 0.92 and MAE 0.79 vs reference scores that an AI assistant wrote (say so);
+USD 0.034 per interview; scoring is the slow part (avg 28 s).
 
 **What breaks at 10x / 100x users?** Shared Redis for rate limits and caches across instances;
 PgBouncer for connections; a worker queue for transcription; a read replica for dashboards;
