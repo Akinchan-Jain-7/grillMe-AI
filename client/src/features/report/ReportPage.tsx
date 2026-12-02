@@ -1,6 +1,6 @@
 import * as Accordion from '@radix-ui/react-accordion'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, PlayCircle } from 'lucide-react'
+import { ChevronDown, PlayCircle, Target } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { Link, useParams } from 'react-router'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -61,11 +61,20 @@ export default function ReportPage() {
             {r.answered} answered · {r.skipped} skipped
           </p>
         </div>
-        <Button asChild>
-          <Link to="/app/setup">
-            <PlayCircle className="size-4" aria-hidden /> Go again
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {r.weak_topics.length ? (
+            <Button asChild variant="secondary">
+              <Link to="/app/practice">
+                <Target className="size-4" aria-hidden /> Practice weak topics
+              </Link>
+            </Button>
+          ) : null}
+          <Button asChild>
+            <Link to="/app/setup">
+              <PlayCircle className="size-4" aria-hidden /> Go again
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

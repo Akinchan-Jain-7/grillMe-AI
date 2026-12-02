@@ -1,8 +1,12 @@
 import { FileSearch, Flame, GitBranch, MessageSquareQuote, Mic, TrendingUp } from 'lucide-react'
-import { Link } from 'react-router'
+import { useMutation } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { api, unwrap } from '@/lib/api'
+import { setTokens } from '@/lib/auth'
 
 const FEATURES = [
   {
@@ -38,6 +42,15 @@ const FEATURES = [
 ]
 
 export default function LandingPage() {
+  const navigate = useNavigate()
+  const demo = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/v1/auth/demo')),
+    onSuccess: (tokens) => {
+      setTokens(tokens)
+      void navigate('/app')
+    },
+    onError: (e) => toast.error(e.message),
+  })
   return (
     <div className="mx-auto max-w-6xl px-4">
       <section className="flex flex-col items-center gap-6 py-16 text-center sm:py-24">
@@ -56,10 +69,23 @@ export default function LandingPage() {
           <Button asChild size="lg">
             <Link to="/register">Start for free</Link>
           </Button>
-          <Button asChild size="lg" variant="secondary">
-            <Link to="/login">I have an account</Link>
+          <Button
+            size="lg"
+            variant="secondary"
+            loading={demo.isPending}
+            onClick={() => {
+              demo.mutate()
+            }}
+          >
+            Try the demo
           </Button>
         </div>
+        <p className="text-muted-foreground text-sm">
+          Already have an account?{' '}
+          <Link to="/login" className="text-accent font-medium hover:underline">
+            Log in
+          </Link>
+        </p>
       </section>
 
       <section aria-labelledby="features" className="pb-16">

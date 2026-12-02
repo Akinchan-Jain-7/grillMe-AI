@@ -5,6 +5,7 @@
  * - Tracks slow requests so the UI can say "Waking up the server…" (free hosts sleep).
  */
 import createClient, { type Middleware } from 'openapi-fetch'
+import { useQuery } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 
 import { clearTokens, getAccessToken, getRefreshToken, setTokens, type TokenPair } from './auth'
@@ -148,4 +149,25 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     throw new ApiError(errorMessage(result.error, result.response.status), result.response.status)
   }
   return result.data
+}
+
+// --- shared queries ------------------------------------------------------------------------
+
+/** The signed-in user (name, role, demo flag). Cached; used by the nav and settings. */
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: async () => unwrap(await api.GET('/api/v1/users/me')),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** Send a file as multipart/form-data through the typed client. */
+export function formBody(field: string, file: Blob, fileName: string) {
+  const form = new FormData()
+  form.append(field, file, fileName)
+  return {
+    body: form as unknown as { file: string },
+    bodySerializer: (b: unknown) => b as FormData,
+  }
 }

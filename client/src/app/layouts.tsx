@@ -1,11 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { LayoutDashboard, LogOut, PlayCircle } from 'lucide-react'
+import {
+  History,
+  LayoutDashboard,
+  LogOut,
+  PlayCircle,
+  Settings,
+  Shield,
+  Target,
+} from 'lucide-react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { Logo } from '@/components/ui/logo'
-import { API_BASE, useServerWaking } from '@/lib/api'
+import { API_BASE, useMe, useServerWaking } from '@/lib/api'
 import { clearTokens, getRefreshToken, useIsAuthenticated } from '@/lib/auth'
 
 function WakingBanner() {
@@ -57,9 +65,14 @@ export function PublicLayout() {
 const NAV = [
   { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/app/setup', label: 'New interview', icon: PlayCircle, end: false },
+  { to: '/app/practice', label: 'Practice', icon: Target, end: false },
+  { to: '/app/history', label: 'History', icon: History, end: false },
+  { to: '/app/settings', label: 'Settings', icon: Settings, end: false },
 ]
+const ADMIN_NAV = { to: '/admin', label: 'Admin', icon: Shield, end: false }
 
 export function AppLayout() {
+  const me = useMe()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -86,23 +99,27 @@ export function AppLayout() {
             <Logo />
           </Link>
           <nav className="flex items-center gap-1" aria-label="Main">
-            {NAV.map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                aria-label={label}
-                className={({ isActive }) =>
-                  cn(
-                    'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
-                    isActive ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted',
-                  )
-                }
-              >
-                <Icon className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{label}</span>
-              </NavLink>
-            ))}
+            {(me.data?.role === 'admin' ? [...NAV, ADMIN_NAV] : NAV).map(
+              ({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  aria-label={label}
+                  className={({ isActive }) =>
+                    cn(
+                      'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                      isActive
+                        ? 'bg-muted text-foreground'
+                        : 'text-muted-foreground hover:bg-muted',
+                    )
+                  }
+                >
+                  <Icon className="size-4" aria-hidden />
+                  <span className="hidden lg:inline">{label}</span>
+                </NavLink>
+              ),
+            )}
             <Button variant="ghost" size="sm" onClick={() => void logout()} aria-label="Log out">
               <LogOut className="size-4" aria-hidden />
               <span className="hidden sm:inline">Log out</span>

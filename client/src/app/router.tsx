@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 
 import { NotFoundPage, RouteErrorPage } from './errors'
-import { GuestOnly, RequireAuth } from './guards'
+import { GuestOnly, RequireAdmin, RequireAuth } from './guards'
 import { AppLayout, PublicLayout } from './layouts'
 
 /** Every page is lazy-loaded so the landing page stays small. */
@@ -42,6 +42,19 @@ export const router = createBrowserRouter([
                 lazy: page(() => import('@/features/interview/InterviewPage')),
               },
               { path: 'report/:id', lazy: page(() => import('@/features/report/ReportPage')) },
+              { path: 'practice', lazy: page(() => import('@/features/practice/PracticePage')) },
+              { path: 'history', lazy: page(() => import('@/features/history/HistoryPage')) },
+              { path: 'settings', lazy: page(() => import('@/features/settings/SettingsPage')) },
+            ],
+          },
+          {
+            path: 'admin',
+            element: <AppLayout />,
+            children: [
+              {
+                element: <RequireAdmin />,
+                children: [{ index: true, lazy: page(() => import('@/features/admin/AdminPage')) }],
+              },
             ],
           },
         ],
