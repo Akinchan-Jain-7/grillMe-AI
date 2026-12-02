@@ -35,6 +35,7 @@ test('register, upload resume + JD, match, interview, report', async ({ page }) 
   await expect(page.getByText('Missing: kubernetes').first()).toBeVisible()
 
   await page.getByRole('radio', { name: 'HR round' }).click()
+  await page.getByRole('radio', { name: 'Text interview' }).click()
   await page.getByRole('button', { name: 'Start interview' }).click()
   await expect(page).toHaveURL(/\/app\/interview\//)
 
@@ -59,6 +60,44 @@ test('register, upload resume + JD, match, interview, report', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Your interview report' })).toBeVisible()
   await expect(page.getByRole('img', { name: /overall: [\d.]+ out of 10/ })).toBeVisible()
   await expect(page.getByText('Question by question')).toBeVisible()
+})
+
+test.describe('live voice interview', () => {
+  // Chromium's fake microphone beeps once a second, so an answer never falls silent by itself:
+  // the journey presses "I'm done". Ending on silence is unit-tested in liveAudio.test.ts.
+  test.use({ permissions: ['microphone'] })
+
+  test('join, answer by voice and by typing, get the report', async ({ page }) => {
+    await register(page, uniqueEmail('live'))
+    await page.goto('/app/setup')
+    await page.getByRole('radio', { name: 'Custom round' }).click()
+    await page.getByLabel('Questions').fill('2')
+    await expect(page.getByRole('radio', { name: 'Live voice interview' })).toBeChecked()
+    await page.getByRole('button', { name: 'Start interview' }).click()
+
+    await page.getByRole('button', { name: 'Join interview' }).click()
+    await expect(page.getByText(/thanks for joining me today/)).toBeVisible()
+    const status = page.getByRole('status').filter({ hasText: 'Listening to you' })
+
+    await expect(status).toBeVisible({ timeout: 40_000 })
+    await page.waitForTimeout(1500) // say something (the fake microphone beeps)
+    await page.getByRole('button', { name: "I'm done" }).click()
+
+    await expect(page.getByText(/Thanks, that makes sense/)).toBeVisible()
+    await expect(page.getByText(/Question 2 of 2/)).toBeVisible()
+    await expect(status).toBeVisible({ timeout: 40_000 })
+    await page.getByRole('button', { name: 'Type' }).click()
+    await page
+      .getByLabel('Your answer')
+      .fill('I would add an index, check the query plan and cache the hot rows in Redis.')
+    await page.getByRole('button', { name: 'Send answer' }).click()
+
+    // The interviewer says goodbye, the answers are scored, and the report opens by itself.
+    await expect(page.getByRole('heading', { name: 'Your interview report' })).toBeVisible({
+      timeout: 40_000,
+    })
+    await expect(page.getByText('Question by question')).toBeVisible()
+  })
 })
 
 test('practice: try the demo and answer a daily question', async ({ page }) => {

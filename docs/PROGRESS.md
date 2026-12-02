@@ -14,7 +14,7 @@ Source of truth for where the build is. Updated at the end of every session.
 | 5 | Frontend core + MVP (local) | `phase-5-frontend-mvp` | ✅ merged (#35), `v0.5.0` |
 | 6 | Voice, practice, dashboard, settings, admin | `phase-6-features` | ✅ merged (#41), `v0.6.0` |
 | 7 | Hardening + e2e | `phase-7-hardening` | ✅ merged (#43), `v0.7.0` |
-| 8 | Evaluation | `phase-8-results` | 🟡 real results measured, PR open |
+| 8 | Evaluation | `phase-8-results` | ✅ merged (#49, #54), `v0.8.0` |
 | 9 | Production deployment + polish | `phase-9-production` | 🟡 polish done; deploy waiting on owner accounts |
 
 **Plan change (D6):** the owner decided to deploy only in Phase 9. Phases 1 and 5 are "done"
@@ -31,6 +31,11 @@ when they work on the local Docker Compose stack.
 - [x] `docs/deployment.md` (accounts, env vars, OpenAI budget, seeding Supabase)
 - [x] Stretch: shareable read-only report links; light/dark/system theme toggle (D21)
 - [x] README recruiter-first, architecture diagrams, `INTERVIEW_GUIDE.md`, `learn/phase-9.md`
+- [x] Live voice interview, requested by the owner (`feature-live-interview`, D23):
+  - [x] Server: live mode (quick reactions, scoring at the end), interviewer voice, `GET /speech`
+  - [x] Client: live room (avatar, speaks, listens, moves on by itself), format choice on setup
+  - [x] Tests with the fake provider + stubbed OpenAI path; browser journey with a fake microphone
+  - [ ] Check with the real OpenAI voice and measure turn-taking delay (not run yet)
 - [ ] **Owner:** create Supabase, Render, Vercel accounts (deployment.md sections 2-4)
 - [ ] Deploy, ingest + seed on Supabase, set `API_URL` variable, narrow the Vercel CSP to the Render URL
 - [ ] Demo GIF + live link in README, real results (Phase 8), tag `v1.0.0`, 3-4 resume bullets from real numbers
@@ -49,7 +54,7 @@ when they work on the local Docker Compose stack.
 - [x] Real runs on a separate `grillme_eval` database: all sections; results in `eval/results/` (cost USD 0.48)
 - [x] README results table filled; question bank switched to vector-only, notes keep hybrid + MMR (D22)
 - [x] Fixed from the real run: reasoning-effort setting + 60 s timeout; embedding model in the content hash
-- [ ] PR, merge, tag `v0.8.0`
+- [x] PR, merge, tag `v0.8.0`
 
 ### Decisions with trade-offs
 
@@ -97,7 +102,8 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## Next steps
 
-1. Merge the Phase 8 results PR, tag `v0.8.0`.
+1. Check the live interview with the real OpenAI voice (about USD 0.10): does the voice read the
+   text exactly, and how long is the pause between turns? Put the measured delay in the README.
 2. **Owner:** create Supabase / Render / Vercel accounts (`docs/deployment.md` sections 2-4). The
    owner asked to stop before deployment; nothing is deployed until they say so.
 3. Then: deploy, ingest + seed on Supabase, set the `API_URL` repo variable, narrow the Vercel CSP

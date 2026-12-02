@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileUp, Sparkles } from 'lucide-react'
+import { FileUp, Keyboard, Mic, Sparkles } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -21,6 +21,21 @@ const MAX_MB = 5
 const select =
   'h-10 w-full rounded-lg border border-input bg-background px-3 text-sm disabled:opacity-50'
 
+const FORMATS = [
+  {
+    value: true,
+    name: 'Live voice interview',
+    text: 'The interviewer talks, you answer out loud. Scores come at the end, like the real thing.',
+    icon: Mic,
+  },
+  {
+    value: false,
+    name: 'Text interview',
+    text: 'Read and type (or record) at your own pace, with feedback after every answer.',
+    icon: Keyboard,
+  },
+]
+
 export default function SetupPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -28,6 +43,7 @@ export default function SetupPage() {
   const [chosenResume, setResumeId] = useState<string | null>(null)
   const [chosenJd, setJdId] = useState<string | null>(null)
   const [preset, setPreset] = useState<string>('sde1-product')
+  const [live, setLive] = useState(true)
   const [custom, setCustom] = useState({
     type: 'technical' as NonNullable<SessionType>,
     role: 'Software Engineer',
@@ -70,8 +86,9 @@ export default function SetupPage() {
               role: custom.role,
               difficulty: custom.difficulty,
               num_questions: custom.num,
+              live,
             }
-          : { preset }
+          : { preset, live }
       if (resumeId) body.resume_id = resumeId
       if (jdId) body.jd_id = jdId
       return unwrap(await api.POST('/api/v1/interviews', { body }))
@@ -252,6 +269,35 @@ export default function SetupPage() {
               ) : null}
             </div>
           ) : null}
+
+          <div
+            role="radiogroup"
+            aria-label="Interview format"
+            className="border-border grid gap-3 border-t pt-4 sm:grid-cols-2"
+          >
+            {FORMATS.map(({ value, name, text, icon: Icon }) => (
+              <button
+                key={name}
+                type="button"
+                role="radio"
+                aria-checked={live === value}
+                aria-label={name}
+                onClick={() => {
+                  setLive(value)
+                }}
+                className={cn(
+                  'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors',
+                  live === value ? 'border-accent bg-accent-soft' : 'border-border hover:bg-muted',
+                )}
+              >
+                <Icon className="text-accent mt-0.5 size-5 shrink-0" aria-hidden />
+                <span>
+                  <span className="block font-medium">{name}</span>
+                  <span className="text-muted-foreground text-sm">{text}</span>
+                </span>
+              </button>
+            ))}
+          </div>
 
           <div className="flex justify-end">
             <Button

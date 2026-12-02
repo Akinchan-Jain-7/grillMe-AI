@@ -318,3 +318,28 @@ Documented, not built (brief §4):
   end-to-end latency didn't change because the chat model dominates; the cache's value is cost
   and provider load rather than speed.
 - **Eval isolation:** real runs use a separate `grillme_eval` database so dev data isn't touched.
+
+## D23. Live voice interview (requested by the owner)
+
+- **Context:** the owner wants a real interview feel: an AI interviewer that talks. A full answer
+  evaluation averages 28 s (D22), so scoring between turns would mean half a minute of silence.
+- **Decision:** a separate live mode. After each answer one quick structured call (`react`,
+  reasoning effort `minimal`) returns a short spoken reaction, whether the answer was shallow, and a
+  follow-up. Planned questions are asked as written in the question bank, with no model call. All
+  answers are scored concurrently in `POST /finish` with the unchanged evaluator, so live and text
+  scores mean the same thing. Text mode is unchanged.
+- **Voice:** `gpt-realtime-2.1-mini` through a short server-side Realtime session, told to read the
+  line word for word. OpenAI shuts down every `/audio/speech` model on 2027-01-06 and names this as
+  the replacement. Speech-to-text moved to `gpt-transcribe` for the same reason (old models stop on
+  2027-02-26).
+- **Alternative, full speech-to-speech in the browser (Realtime over WebRTC):** lower delay and
+  interruptions, but the model would run the interview itself. We'd lose the question plan, the
+  grounding and the testable agent, and it has no free fallback.
+- **Fallback:** with the fake provider, or if the AI voice fails, the browser's `speechSynthesis`
+  speaks. The room says so, because the fake provider doesn't understand speech.
+- **Turn-taking:** the browser ends an answer after 3 s of silence (people pause to think), at
+  2 minutes, or on "I'm done". The threshold is a fixed loudness; noisy rooms need the button.
+- **Safety:** `/speech` only reads text from our own state, never from the request, so nobody can
+  use the paid voice for arbitrary text. The microphone records only while it is the user's turn.
+- **Trade-offs:** live questions aren't reworded per role; no hints in live mode; the closing wait
+  is about as long as the slowest single evaluation.

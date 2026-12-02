@@ -6,7 +6,15 @@ import { formatSeconds } from '@/lib/format'
 import { cn } from './cn'
 
 /** Counts up from when `startedAt` changes; turns amber after `softLimit` seconds. */
-export function Timer({ startedAt, softLimit = 180 }: { startedAt: number; softLimit?: number }) {
+export function Timer({
+  startedAt,
+  softLimit = 180,
+  label = 'Time on this question',
+}: {
+  startedAt: number
+  softLimit?: number
+  label?: string
+}) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => {
@@ -23,7 +31,7 @@ export function Timer({ startedAt, softLimit = 180 }: { startedAt: number; softL
         'inline-flex items-center gap-1 font-mono text-sm tabular-nums',
         seconds > softLimit ? 'text-warning' : 'text-muted-foreground',
       )}
-      aria-label={`Time on this question: ${formatSeconds(seconds)}`}
+      aria-label={`${label}: ${formatSeconds(seconds)}`}
     >
       <Clock className="size-4" aria-hidden />
       {formatSeconds(seconds)}

@@ -11,7 +11,7 @@ FastAPI  (server/app)
    |- security.py    argon2id, JWT (HS256 pinned), refresh rotation, reset tokens
    |- services/      business logic as plain async functions
    |    |- llm.py    the only code that calls the AI provider (openai | fake)
-   |    |- speech.py speech-to-text (openai | fake)
+   |    |- speech.py speech-to-text + interviewer voice (openai | fake)
    |    |- cache.py  Redis or in-memory, fail-open
    |    `- mail.py   SMTP (Mailpit locally)
    v
