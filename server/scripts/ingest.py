@@ -23,6 +23,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db import get_sessionmaker
 from app.models import KnowledgeChunk, Question
 from app.services import llm
@@ -181,12 +182,17 @@ async def ingest(db: AsyncSession, knowledge_dir: Path = KNOWLEDGE_DIR) -> Inges
     chunks = load_chunks(knowledge_dir)
     questions = load_questions(knowledge_dir)
     version = await current_kb_version(db) + 1
+    # The embedding model is part of the hash, so switching provider/model re-embeds everything
+    # (otherwise vectors from different models would be mixed in one index).
+    settings = get_settings()
+    model = "fake" if settings.llm_provider == "fake" else settings.openai_embed_model
 
     chunk_rows = [
-        {**asdict(c), "content_hash": content_hash(c.topic, c.source, c.content)} for c in chunks
+        {**asdict(c), "content_hash": content_hash(model, c.topic, c.source, c.content)}
+        for c in chunks
     ]
     question_rows = [
-        {**q.model_dump(), "content_hash": content_hash(q.model_dump())} for q in questions
+        {**q.model_dump(), "content_hash": content_hash(model, q.model_dump())} for q in questions
     ]
     c_embedded, c_deleted = await _sync_table(db, KnowledgeChunk, chunk_rows, "content", version)
     q_embedded, q_deleted = await _sync_table(db, Question, question_rows, "text", version)
