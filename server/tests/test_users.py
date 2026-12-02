@@ -84,3 +84,21 @@ async def test_demo_user_is_read_only(client: httpx.AsyncClient, db: AsyncSessio
     await db.commit()
     assert (await client.patch("/users/me", headers=h, json={"full_name": "X"})).status_code == 403
     assert (await client.delete("/users/me", headers=h)).status_code == 403
+
+
+async def test_export_includes_every_user_owned_table(
+    client: httpx.AsyncClient, db: AsyncSession
+) -> None:
+    """Regression: practice answers were missing from the export. Every table with a
+    user_id column (except auth/usage bookkeeping) must appear in the export."""
+    from app.db import Base
+
+    h = bearer(await register(client))
+    body = (await client.get("/users/me/export", headers=h)).json()
+    bookkeeping = {"refresh_tokens", "password_resets", "usage_logs"}
+    owned = {
+        t.name
+        for t in Base.metadata.sorted_tables
+        if "user_id" in t.c and t.name not in bookkeeping
+    }
+    assert owned <= set(body["data"])

@@ -243,3 +243,25 @@ async def test_questions_are_not_repeated_across_sessions(
             await client.post(f"/interviews/{iid}/skip", headers=h)
     assert len(asked) == 6
     assert len(set(asked)) == 6  # 8 HR questions in the bank, none shown twice
+
+
+async def test_ai_outage_during_scoring_keeps_the_question_open(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, kb: None
+) -> None:
+    """Resilience: if the AI fails while scoring, the user gets a friendly 503 and can simply
+    submit again: nothing was saved, the question is still waiting for an answer."""
+    h = bearer(await register(client))
+    iid = (await create(client, h, type="technical", num_questions=2))["id"]
+    await next_question(client, h, iid)
+
+    def down(messages: list[llm.Message]) -> dict[str, object]:
+        raise llm.LLMError("provider down")
+
+    with monkeypatch.context() as m:
+        m.setitem(llm.fake_responders, "evaluate", down)
+        failed = await answer(client, h, iid, "my answer")
+    assert failed.status_code == 503
+    assert "try again" in failed.json()["detail"].lower()
+
+    retry = await answer(client, h, iid, "my answer")
+    assert retry.status_code == 200

@@ -11,6 +11,7 @@ from app.models import (
     InterviewSession,
     JobDescription,
     Match,
+    PracticeAttempt,
     Resume,
     TopicMastery,
     Turn,
@@ -69,6 +70,7 @@ async def export_me(user: CurrentUser, db: DB) -> ExportOut:
         ("matches", Match),
         ("interview_sessions", InterviewSession),
         ("topic_mastery", TopicMastery),
+        ("practice_attempts", PracticeAttempt),
     ):
         rows = await db.scalars(select(model).where(model.user_id == user.id))
         data[name] = [_row_to_dict(r) for r in rows]
