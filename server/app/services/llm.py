@@ -144,6 +144,13 @@ def _model(kind: ModelKind) -> str:
     return s.openai_eval_model if kind == "eval" else s.openai_chat_model
 
 
+def _reasoning_effort() -> Any:
+    """Reasoning models (e.g. gpt-5-mini) think before answering; "low" keeps latency
+    reasonable for an interactive app. Empty setting = model default (for older models)."""
+    effort = get_settings().openai_reasoning_effort
+    return effort or openai.omit
+
+
 def _is_fake() -> bool:
     return get_settings().llm_provider == "fake"
 
@@ -180,6 +187,7 @@ async def chat_structured[M: BaseModel](
                 messages=messages,  # type: ignore[arg-type]
                 response_format=schema,
                 temperature=openai.omit if temperature is None else temperature,
+                reasoning_effort=_reasoning_effort(),
             )
         )
         usage = response.usage
@@ -236,6 +244,7 @@ async def chat_stream(
             messages=messages,
             stream=True,
             stream_options={"include_usage": True},
+            reasoning_effort=_reasoning_effort(),
         )
     )
     prompt = completion = 0
