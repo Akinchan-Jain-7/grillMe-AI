@@ -58,6 +58,18 @@ Conventions:
 Typical client loop: `POST /interviews` → `GET /stream` → `POST /answer` → `GET /stream` → ... until
 `status` is `finished` → `GET /report`.
 
-The demo account (`is_demo`) cannot change its profile or password or delete itself (403).
+## Practice, dashboard, admin, voice, demo (Phase 6)
 
-The rest of the API (practice, dashboard, admin) arrives in Phase 6; see `CLAUDE.md` §7 for the full plan.
+| Method & path | Auth | Notes |
+|---|---|---|
+| POST `/interviews/{id}/answer-audio` | owner | multipart `file` (WebM/Ogg/WAV/M4A/MP3 by magic bytes, else 415; max 10 MB, 413); transcribed in memory, scored like `/answer`; response includes `transcript`; 10/min per user |
+| GET `/interviews/presets` | user | the presets from `knowledge/presets.json` |
+| GET `/practice/today` | user | `{date, items: [{question_id, topic, difficulty, text, attempt?}]}`; 5 questions, same all day (IST) |
+| POST `/practice/{question_id}/answer` | user | `{text}`; only questions in today's set (else 404); once per day (409) |
+| GET `/dashboard` | user | `{score_trend, mastery, sessions_this_week, streak_days, recent}` |
+| GET `/admin/usage?days=14` | admin | calls, tokens, cost, cache-hit rate per day and per feature (1-90 days); 403 for non-admins |
+| POST `/admin/reingest` | admin | re-ingests `knowledge/`, embeds only changes, bumps `kb_version` |
+| POST `/auth/demo` | public | logs into the seeded demo account (404 if not seeded); rate-limited per IP |
+
+The demo account (`is_demo`) cannot change its profile or password or delete itself (403), and has
+its own daily interview limit (`DEMO_MAX_SESSIONS_PER_DAY`).
