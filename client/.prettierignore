@@ -3,3 +3,5 @@ coverage
 src/lib/schema.d.ts
 openapi.json
 package-lock.json
+test-results
+playwright-report
