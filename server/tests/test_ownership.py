@@ -33,6 +33,8 @@ PUBLIC = {"anonymous": 200, "other": 200, "owner": 200, "admin": 200}
 SELF = {"anonymous": 401, "other": 200, "owner": 200, "admin": 200}
 CREATE = {"anonymous": 401, "other": 201, "owner": 201, "admin": 201}
 OWNER_ONLY = {"anonymous": 401, "other": 404, "owner": 200, "admin": 404}
+ADMIN_ONLY = {"anonymous": 401, "other": 403, "owner": 403, "admin": 200}
+WEBM = b"\x1aE\xdf\xa3" + b"\x00" * 200  # starts with the WebM (EBML) magic bytes
 
 ROUTES: list[Case] = [
     Case("GET", "/health", PUBLIC),
@@ -44,6 +46,7 @@ ROUTES: list[Case] = [
     Case("POST", "/auth/logout", {}, tags={"public-auth"}),
     Case("POST", "/auth/forgot-password", {}, tags={"public-auth"}),
     Case("POST", "/auth/reset-password", {}, tags={"public-auth"}),
+    Case("POST", "/auth/demo", {}, tags={"public-auth"}),
     # "/users/me" routes act on the caller, so other users simply act on themselves
     Case("GET", "/users/me", SELF),
     Case("PATCH", "/users/me", SELF, body=lambda _: {"full_name": "New Name"}),
@@ -83,6 +86,15 @@ ROUTES: list[Case] = [
     Case("POST", "/interviews/{interview_id}/hint", OWNER_ONLY),
     Case("POST", "/interviews/{interview_id}/finish", OWNER_ONLY),
     Case("GET", "/interviews/{interview_id}/report", {**OWNER_ONLY, "owner": 409}),  # not done
+    Case("POST", "/interviews/{interview_id}/answer-audio", OWNER_ONLY, tags={"audio"}),
+    # practice and dashboard act on the caller's own data
+    Case("GET", "/practice/today", SELF),
+    # needs a question from the caller's own daily set: covered in test_practice_dashboard.py
+    Case("POST", "/practice/{question_id}/answer", {}, tags={"public-auth"}),
+    Case("GET", "/dashboard", SELF),
+    # admin only (403, not 404: the route itself isn't secret)
+    Case("GET", "/admin/usage", ADMIN_ONLY),
+    Case("POST", "/admin/reingest", ADMIN_ONLY),
 ]
 
 
@@ -125,6 +137,9 @@ async def callers(client: httpx.AsyncClient, db: AsyncSession) -> dict[Role, Cal
 
     def make(headers: dict[str, str]) -> Caller:
         async def call(case: Case) -> httpx.Response:
+            if "audio" in case.tags:
+                audio = {"file": ("a.webm", WEBM, "audio/webm")}
+                return await client.post(case.path.format(**ctx), headers=headers, files=audio)
             if "upload" in case.tags:
                 upload = {"file": ("cv.pdf", make_pdf(), "application/pdf")}
                 return await client.post(case.path, headers=headers, files=upload)
