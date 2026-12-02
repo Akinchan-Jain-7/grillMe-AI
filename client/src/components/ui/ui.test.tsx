@@ -5,6 +5,9 @@ import { Button } from './button'
 import { ErrorState } from './feedback'
 import { ScoreRing } from './score-ring'
 import { SkillChip } from './skill-chip'
+import { applyTheme } from '@/lib/theme'
+
+import { ThemeToggle } from './theme-toggle'
 
 describe('ScoreRing', () => {
   it('announces the score for screen readers', () => {
@@ -47,5 +50,23 @@ describe('ErrorState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Boom')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(retry).toHaveBeenCalledOnce()
+  })
+})
+
+describe('ThemeToggle', () => {
+  afterEach(() => {
+    applyTheme('system')
+  })
+  it('cycles system -> light -> dark -> system and remembers the choice', async () => {
+    render(<ThemeToggle />)
+    const button = screen.getByRole('button', { name: /theme: follows your system/i })
+    await userEvent.click(button)
+    expect(document.documentElement).toHaveClass('light')
+    expect(localStorage.getItem('grillme.theme')).toBe('light')
+    await userEvent.click(button)
+    expect(document.documentElement).toHaveClass('dark')
+    await userEvent.click(button)
+    expect(document.documentElement).not.toHaveClass('dark')
+    expect(localStorage.getItem('grillme.theme')).toBeNull()
   })
 })

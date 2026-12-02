@@ -26,6 +26,7 @@ export const router = createBrowserRouter([
           },
           { path: 'forgot', lazy: page(() => import('@/features/auth/ForgotPage')) },
           { path: 'reset', lazy: page(() => import('@/features/auth/ResetPage')) },
+          { path: 'r/:token', lazy: page(() => import('@/features/report/SharedReportPage')) },
         ],
       },
       {

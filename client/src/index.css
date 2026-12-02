@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
-/* Design tokens: neutral greys + one accent (flame orange). Light by default, dark when the
-   OS prefers it or when <html class="dark"> is set. */
+/* Design tokens: neutral greys + one accent (flame orange). Light by default; dark when the
+   OS prefers it (unless <html class="light">) or when <html class="dark"> is set. */
 :root {
   --background: #ffffff;
   --foreground: #0a0a0a;
@@ -38,6 +38,25 @@
     --ring: #fb923c;
     color-scheme: dark;
   }
+}
+
+/* Dark theme chosen explicitly with the header toggle (overrides the OS setting). */
+:root.dark {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --muted: #171717;
+  --muted-foreground: #a3a3a3;
+  --card: #111111;
+  --border: #262626;
+  --input: #404040;
+  --accent: #fb923c;
+  --accent-foreground: #0a0a0a;
+  --accent-soft: #2a1608;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --ring: #fb923c;
+  color-scheme: dark;
 }
 
 @theme inline {
