@@ -13,27 +13,35 @@ Source of truth for where the build is. Updated at the end of every session.
 | 4 | Interviewer agent + evaluator | `phase-4-interviewer` | ✅ merged (#30), `v0.4.0` |
 | 5 | Frontend core + MVP (local) | `phase-5-frontend-mvp` | ✅ merged (#35), `v0.5.0` |
 | 6 | Voice, practice, dashboard, settings, admin | `phase-6-features` | ✅ merged (#41), `v0.6.0` |
-| 7 | Hardening + e2e | `phase-7-hardening` | 🟡 PR open |
-| 8 | Evaluation | `phase-8-evaluation` | ⚪ not started |
+| 7 | Hardening + e2e | `phase-7-hardening` | ✅ merged (#43), `v0.7.0` |
+| 8 | Evaluation | `phase-8-evaluation` | 🟡 tooling done, waiting on owner inputs |
 | 9 | Production deployment + polish | `phase-9-production` | ⚪ not started |
 
 **Plan change (D6):** the owner decided to deploy only in Phase 9. Phases 1 and 5 are "done"
 when they work on the local Docker Compose stack.
 
-## Phase 7 — Hardening + e2e
+## Phase 8 — Evaluation
 
-**Done when:** CI is fully green including e2e.
+**Done when:** the results tables contain real numbers.
 
 ### Plan
 
-- [x] Playwright + axe; journeys: interview end to end, practice (demo), delete account, accessibility, responsive
-- [x] CI `e2e` job: compose stack, ingest, seed, Playwright (report uploaded on failure)
-- [x] Fixed from findings: light-mode contrast (WCAG AA), header overflow at 375 px, delete-account redirect, export missing practice answers
-- [x] Resilience: AI outage while scoring → 503 and the question stays open (test)
-- [x] Security review against §4 with evidence per requirement (`learn/phase-7.md`)
-- [x] Coverage gate: server ≥ 90% (services ≥ 80%)
-- [x] Docs: D19, `learn/phase-7.md`
-- [ ] PR green, squash-merge, tag `v0.7.0`
+- [x] `eval/run_eval.py`: retrieval (Recall@5, MRR per mode), repeat rate, scoring reliability (Spearman, MAE, std dev over 3 runs), performance (avg/p95, tokens, cost), caching (cold vs warm)
+- [x] Labelling sheet: `eval/answers_labeled.json` (30 answers, strong/partial/weak per question, one injection attempt)
+- [x] Dry run with the fake provider: every section runs end to end (numbers not quoted; D20)
+- [ ] **Owner:** label the 30 answers (`human_overall`, 0-10)
+- [ ] **Owner:** add `OPENAI_API_KEY` to the local `.env` with a monthly spending limit (steps in `docs/deployment.md`)
+- [ ] Real runs: `LLM_PROVIDER=openai`, all sections; results JSON committed to `eval/results/`
+- [ ] README results table filled with the real numbers; keep or drop MMR based on the numbers
+- [ ] PR, merge, tag `v0.8.0`
+
+### Decisions with trade-offs
+
+- **Fake vs real numbers:** fake runs only validate the pipeline and are git-ignored (D20).
+
+## Phase 7 — Hardening + e2e ✅
+
+Merged in #43, tagged `v0.7.0`.
 
 ## Phase 6 — Voice, practice, dashboard, settings, admin ✅
 
@@ -73,11 +81,11 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## Next steps
 
-1. Merge the Phase 7 PR on green CI (including e2e), tag `v0.7.0`.
-2. Phase 8 (evaluation): build `eval/run_eval.py` and a labelling sheet for
-   `eval/answers_labeled.json`. **Owner inputs needed:** label 30 answers, and add an
-   `OPENAI_API_KEY` to the local `.env` for the real-provider runs (set a monthly spend limit).
-   Retrieval and caching evals that don't need human labels run first.
+1. Owner: label `eval/answers_labeled.json` and add an OpenAI key (see Phase 8 plan above).
+2. Then: run `uv run python ../eval/run_eval.py` (from `server/`, with `LLM_PROVIDER=openai`),
+   commit results, fill the README table, merge Phase 8, tag `v0.8.0`.
+3. Phase 9: owner creates Supabase / Render / Vercel (optional Upstash, SMTP) accounts following
+   `docs/deployment.md`; then deploy, seed the demo, README polish, `INTERVIEW_GUIDE.md`, `v1.0.0`.
 
 ## Run locally (PowerShell)
 

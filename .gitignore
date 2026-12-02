@@ -34,3 +34,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Evaluation dry runs with the fake provider (never quoted)
+eval/results/fake/
