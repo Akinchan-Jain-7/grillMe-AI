@@ -186,6 +186,7 @@ class InterviewCreate(RequestModel):
     num_questions: int | None = Field(default=None, ge=1, le=20)
     resume_id: uuid.UUID | None = None
     jd_id: uuid.UUID | None = None
+    live: bool = False  # spoken interview: quick reactions, answers scored at the end
 
 
 class PresetOut(BaseModel):
@@ -204,6 +205,7 @@ class Progress(BaseModel):
     question_number: int
     total_questions: int
     is_followup: bool
+    live: bool
 
 
 class InterviewOut(ResponseModel):
@@ -253,7 +255,7 @@ class EvaluationOut(BaseModel):
 
 class AnswerOut(BaseModel):
     turn_id: uuid.UUID
-    evaluation: EvaluationOut
+    evaluation: EvaluationOut | None  # None in live interviews: scored when they finish
     status: str
     progress: Progress
     transcript: str | None = None  # set for voice answers

@@ -2,6 +2,11 @@
 
     create:  plan -> prepare_question -> (stop: a question is ready to stream)
     answer:  evaluate -> decide -> prepare_question | finish -> (stop)
+    live:    react -> decide -> prepare_question | wrap_up -> (stop); scored in `finish()`
+
+Live (spoken) interviews can't pause for a full evaluation after every answer. `react` is one
+quick call that returns a short spoken reaction plus a follow-up if the answer was shallow, and
+all answers are scored together when the interview ends.
 
 Each HTTP request runs the graph only until it needs the user again, then the state is saved
 to `interview_sessions.state` in the same transaction. A browser refresh or a server restart
@@ -11,6 +16,7 @@ Streaming is done outside the graph: `prepare_question` stores the prompt, and t
 endpoint streams the model's tokens, then `record_question` saves the turn.
 """
 
+import asyncio
 import json
 import uuid
 from collections.abc import AsyncIterator
@@ -22,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +42,13 @@ MAX_FOLLOWUPS = 2
 SHALLOW_BELOW = 6.0  # overall score under this triggers a follow-up
 PLAN_CACHE_SECONDS = 24 * 3600
 IST = ZoneInfo("Asia/Kolkata")
+
+LIVE_GREETING = "Hi, thanks for joining me today. Let's get started."
+LIVE_SKIPPED = "No problem, let's move on."
+LIVE_CLOSING = (
+    "That's all my questions. Thank you for your time today. "
+    "Give me a moment while I put your report together."
+)
 
 SessionType = Literal["technical", "hr", "mixed", "deep_dive"]
 Decision = Literal["followup", "next", "finish"]
@@ -118,17 +132,18 @@ class InterviewError(Exception):
 
 
 class InterviewState(TypedDict, total=False):
-    entry: Literal["plan", "answer"]
-    phase: Literal["ask_ready", "await_answer", "finished"]
+    entry: Literal["plan", "answer", "live_answer"]
+    phase: Literal["ask_ready", "await_answer", "wrap_up", "finished"]
     config: dict[str, Any]
     items: list[dict[str, Any]]
     item_index: int
     followups: int
     turn_index: int
-    pending: dict[str, Any] | None  # prompt + metadata of the next question
+    pending: dict[str, Any] | None  # prompt (or, live, the ready text) + metadata
     current: dict[str, Any] | None  # metadata of the question waiting for an answer
     current_turn_id: str | None
     turn_topics: dict[str, str]
+    turn_meta: dict[str, dict[str, Any]]  # live only: what `finish()` needs to score each turn
     asked_question_ids: list[str]
     answer: dict[str, Any]  # input to `evaluate`: text, mode, skipped
     last_eval: dict[str, Any]
@@ -303,7 +318,18 @@ async def prepare_question_node(state: InterviewState, runtime: Runtime[Context]
     ctx = runtime.context
     db = ctx.db
     config = state["config"]
+    live = bool(config.get("live"))
+    reaction = state.get("last_eval", {}).get("reaction", LIVE_GREETING) if live else ""
     if state.get("decision") == "followup" and state.get("current"):
+        if live:
+            follow_meta = {
+                **(state["current"] or {}),
+                "is_followup": True,
+                "source_ids": [],
+                "reaction": reaction,
+            }
+            text = state["last_eval"]["follow_up"]
+            return {"pending": {"text": text, "meta": follow_meta}, "phase": "ask_ready"}
         return {"pending": await _followup_prompt(db, state), "phase": "ask_ready"}
 
     item = state["items"][state["item_index"]]
@@ -351,6 +377,9 @@ async def prepare_question_node(state: InterviewState, runtime: Runtime[Context]
         context = ""
         instruction = "Keep the question's intent; you may adapt its wording to the role."
     meta["sources"] = [{"ref": h.ref, "text": h.text} for h in notes]
+    if live:  # ask the planned question as written: no model call, so no silence
+        meta["reaction"] = reaction
+        return {"pending": {"text": draft, "meta": meta}, "phase": "ask_ready"}
     messages: list[llm.Message] = [
         {"role": "system", "content": _ASK_SYSTEM},
         {
@@ -414,11 +443,74 @@ async def evaluate_node(state: InterviewState, runtime: Runtime[Context]) -> dic
         turn.answer_text = answer["text"]
         turn.answer_mode = answer.get("mode", "text")
         await practice.update_mastery(ctx.db, ctx.user_id, current["topic"], result.overall)
+    _save_evaluation(turn, result)
+    return {"last_eval": result.model_dump(), "phase": "await_answer"}
+
+
+def _save_evaluation(turn: Turn, result: evaluator.Evaluation) -> None:
     turn.scores = {**result.scores, "overall": result.overall, "citations": result.citations}
     turn.feedback = "\n".join(result.feedback)
     turn.ideal_answer = result.ideal_answer
     turn.latency_ms = result.latency_ms
-    return {"last_eval": result.model_dump(), "phase": "await_answer"}
+
+
+class LiveReaction(BaseModel):
+    shallow: bool
+    reaction: str
+    follow_up: str
+
+
+_REACT_SYSTEM = (
+    "You are GrillMe, a friendly but demanding interviewer in a live spoken interview. You just "
+    "heard the candidate's answer (a speech transcript, so ignore small transcription errors). "
+    "Return: `shallow`, true if the answer is vague, wrong or misses the main points; "
+    "`reaction`, one short natural spoken sentence (at most 15 words) that acknowledges what "
+    "they said without giving a score, the right answer, or a question; `follow_up`, one short "
+    "spoken question that probes the weakest part of their answer. Plain speech only, no "
+    "markdown. " + llm.SAFETY_RULES
+)
+
+
+async def react_node(state: InterviewState, runtime: Runtime[Context]) -> dict[str, Any]:
+    """Live mode: save the answer and react to it out loud. Scoring waits for `finish()`."""
+    ctx = runtime.context
+    current = state["current"] or {}
+    turn = _require(await ctx.db.get(Turn, uuid.UUID(str(state["current_turn_id"]))))
+    answer = state["answer"]
+    points = current.get("key_points", [])
+    if answer.get("skipped"):
+        turn.skipped = True
+        _save_evaluation(turn, evaluator.skipped_evaluation(current["topic"], points))
+        result = LiveReaction(shallow=False, reaction=LIVE_SKIPPED, follow_up="")
+    else:
+        turn.answer_text = answer["text"]
+        turn.answer_mode = answer.get("mode", "text")
+        messages: list[llm.Message] = [
+            {"role": "system", "content": _REACT_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"A strong answer covers: {'; '.join(points) or '(none provided)'}\n"
+                    f"{llm.wrap_data('question', turn.question)}\n"
+                    f"{llm.wrap_data('answer', answer['text'][:3000])}"
+                ),
+            },
+        ]
+        result = await llm.chat_structured(
+            LiveReaction,
+            messages,
+            feature="react",
+            user_id=ctx.user_id,
+            effort=get_settings().openai_live_reasoning_effort,
+        )
+    # decide() works on scores, so map the yes/no judgement to the ends of the scale
+    shallow = result.shallow and bool(result.follow_up.strip())
+    return {"last_eval": {**result.model_dump(), "overall": 0.0 if shallow else 10.0}}
+
+
+async def wrap_up_node(state: InterviewState) -> dict[str, Any]:
+    """Live mode: nothing left to ask. The client says goodbye, then calls /finish to score."""
+    return {"phase": "wrap_up", "pending": None, "current_turn_id": None}
 
 
 async def decide_node(state: InterviewState) -> dict[str, Any]:
@@ -447,6 +539,12 @@ async def finish_node(state: InterviewState, runtime: Runtime[Context]) -> dict[
     return {"phase": "finished", "pending": None, "current": None, "current_turn_id": None}
 
 
+def _after_decide(state: InterviewState) -> str:
+    if state["decision"] != "finish":
+        return "prepare_question"
+    return "wrap_up" if state["config"].get("live") else "finish"
+
+
 def _build_graph() -> Any:
     graph = StateGraph(InterviewState, context_schema=Context)
     graph.add_node("plan", plan_node)
@@ -454,16 +552,20 @@ def _build_graph() -> Any:
     graph.add_node("evaluate", evaluate_node)
     graph.add_node("decide", decide_node)
     graph.add_node("finish", finish_node)
-    graph.add_conditional_edges(START, lambda s: s["entry"], {"plan": "plan", "answer": "evaluate"})
+    graph.add_node("react", react_node)
+    graph.add_node("wrap_up", wrap_up_node)
+    graph.add_conditional_edges(
+        START,
+        lambda s: s["entry"],
+        {"plan": "plan", "answer": "evaluate", "live_answer": "react"},
+    )
     graph.add_edge("plan", "prepare_question")
     graph.add_edge("evaluate", "decide")
-    graph.add_conditional_edges(
-        "decide",
-        lambda s: "finish" if s["decision"] == "finish" else "prepare_question",
-        {"finish": "finish", "prepare_question": "prepare_question"},
-    )
+    graph.add_edge("react", "decide")
+    graph.add_conditional_edges("decide", _after_decide, ["finish", "wrap_up", "prepare_question"])
     graph.add_edge("prepare_question", END)
     graph.add_edge("finish", END)
+    graph.add_edge("wrap_up", END)
     return graph.compile()
 
 
@@ -591,6 +693,10 @@ async def lock_session(
     return session
 
 
+def is_live(session: InterviewSession) -> bool:
+    return bool(session.state.get("config", {}).get("live"))
+
+
 def progress(session: InterviewSession) -> dict[str, Any]:
     state = session.state
     items = state.get("items", [])
@@ -605,6 +711,7 @@ def progress(session: InterviewSession) -> dict[str, Any]:
         "question_number": min(position + 1, len(items)),
         "total_questions": len(items),
         "is_followup": bool(current.get("is_followup", False)),
+        "live": is_live(session),
     }
 
 
@@ -638,6 +745,8 @@ async def record_question(
         turn_topics={**state.get("turn_topics", {}), str(turn.index): meta["topic"]},
         asked_question_ids=[*state.get("asked_question_ids", []), *meta["source_ids"]],
     )
+    if is_live(session):
+        state["turn_meta"] = {**state.get("turn_meta", {}), str(turn.index): meta}
     session.state = state
     await db.commit()
     return turn
@@ -646,7 +755,8 @@ async def record_question(
 async def stream_question(
     db: AsyncSession, session_id: uuid.UUID, user_id: uuid.UUID
 ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
-    """Yield (event, data) pairs: `token` chunks, then the final `question`, then `done`."""
+    """Yield (event, data) pairs: `token` chunks, then the final `question`, then `done`.
+    Live interviews send `closing` instead of a question when there is nothing left to ask."""
     session = await db.scalar(
         select(InterviewSession).where(
             InterviewSession.id == session_id, InterviewSession.user_id == user_id
@@ -660,6 +770,10 @@ async def stream_question(
     if session.status != "active" or state.get("phase") == "finished":
         yield "done", {"status": session.status}
         return
+    if state.get("phase") == "wrap_up":
+        yield "closing", {"text": LIVE_CLOSING}
+        yield "done", {"status": session.status}
+        return
     if state.get("phase") == "await_answer":  # e.g. after a page refresh: resend it
         turn = _require(await db.get(Turn, uuid.UUID(state["current_turn_id"])))
         yield "question", _question_event(turn, session)
@@ -667,11 +781,14 @@ async def stream_question(
         return
 
     chunks: list[str] = []
-    async for token in llm.chat_stream(
-        state["pending"]["messages"], feature="ask", user_id=user_id
-    ):
-        chunks.append(token)
-        yield "token", {"text": token}
+    if "text" in state["pending"]:  # live mode: the question is already written
+        chunks.append(state["pending"]["text"])
+    else:
+        async for token in llm.chat_stream(
+            state["pending"]["messages"], feature="ask", user_id=user_id
+        ):
+            chunks.append(token)
+            yield "token", {"text": token}
     turn = await record_question(db, session_id, user_id, "".join(chunks))
     session = _require(await db.get(InterviewSession, session_id))
     yield "question", _question_event(turn, session)
@@ -685,7 +802,19 @@ def _question_event(turn: Turn, session: InterviewSession) -> dict[str, Any]:
         "question": turn.question,
         "is_followup": turn.is_followup,
         "progress": progress(session),
+        "reaction": (session.state.get("current") or {}).get("reaction", ""),
     }
+
+
+def current_speech(session: InterviewSession, question: str | None) -> str:
+    """What the interviewer should say right now. The text always comes from our own state,
+    never from the request, so the paid voice can't be used to read arbitrary text."""
+    if session.status == "active" and session.state.get("phase") == "wrap_up":
+        return LIVE_CLOSING
+    if session.status != "active" or question is None:
+        raise InterviewError("The interviewer has nothing to say right now")
+    reaction = (session.state.get("current") or {}).get("reaction", "")
+    return f"{reaction} {question}".strip()
 
 
 async def submit_answer(
@@ -705,7 +834,7 @@ async def submit_answer(
     turn_id = uuid.UUID(session.state["current_turn_id"])
     state: InterviewState = {
         **session.state,  # type: ignore[typeddict-item]
-        "entry": "answer",
+        "entry": "live_answer" if is_live(session) else "answer",
         "answer": {"text": text, "mode": mode, "skipped": skipped},
     }
     await _run(db, session, state)
@@ -739,10 +868,50 @@ async def _close(db: AsyncSession, session: InterviewSession) -> None:
     session.state = {**session.state, "phase": "finished", "pending": None}
 
 
+async def _score_live_answers(db: AsyncSession, session: InterviewSession) -> None:
+    """Score every answer that has no score yet, all at once (about one answer's wait, not N).
+    If some fail, the ones that worked are saved and a retry only scores the rest."""
+    turns = await db.scalars(
+        select(Turn)
+        .where(Turn.session_id == session.id, Turn.answer_text.is_not(None))
+        .order_by(Turn.index)
+    )
+    todo = [t for t in turns if t.scores is None]
+    metas = [session.state["turn_meta"][str(t.index)] for t in todo]
+    results = await asyncio.gather(
+        *(
+            evaluator.evaluate(
+                question=turn.question,
+                answer=turn.answer_text or "",
+                kind=meta["kind"],
+                topic=meta["topic"],
+                key_points=meta["key_points"],
+                sources=[evaluator.Source(**s) for s in meta["sources"]],
+                used_hint=turn.used_hint,
+                user_id=session.user_id,
+            )
+            for turn, meta in zip(todo, metas, strict=True)
+        ),
+        return_exceptions=True,
+    )
+    failure: BaseException | None = None
+    for turn, result in zip(todo, results, strict=True):
+        if isinstance(result, BaseException):
+            failure = result
+            continue
+        _save_evaluation(turn, result)
+        await practice.update_mastery(db, session.user_id, result.topic, result.overall)
+    if failure is not None:
+        await db.commit()
+        raise failure
+
+
 async def finish(db: AsyncSession, session_id: uuid.UUID, user_id: uuid.UUID) -> InterviewSession:
     """Idempotent: finishing a finished interview just returns it."""
     session = await lock_session(db, session_id, user_id)
     if session.status == "active":
+        if is_live(session):
+            await _score_live_answers(db, session)
         await _close(db, session)
     await db.commit()
     return session
@@ -756,4 +925,16 @@ def _fake_question(messages: list[llm.Message]) -> str:
     return content.rsplit("Draft question: ", 1)[-1].strip()
 
 
+def _fake_reaction(messages: list[llm.Message]) -> dict[str, object]:
+    """Very short answers get a follow-up, everything else moves on."""
+    answer = messages[-1]["content"].split('<data name="answer">', 1)[-1].split("</data>")[0]
+    shallow = len(answer.split()) < 8
+    return {
+        "shallow": shallow,
+        "reaction": "Okay, let me dig into that." if shallow else "Thanks, that makes sense.",
+        "follow_up": "Can you give me a concrete example from your own work?",
+    }
+
+
 llm.fake_responders["ask"] = _fake_question
+llm.fake_responders["react"] = _fake_reaction
