@@ -234,6 +234,17 @@ async def test_demo_login_needs_seed_and_is_read_only(
     assert me["is_demo"] is True
     assert (await client.delete("/users/me", headers=h)).status_code == 403
 
+    # Regression: a visitor's real resume ended up in the demo, visible to everyone.
+    files = {"file": ("cv.pdf", b"%PDF-1.4", "application/pdf")}
+    assert (await client.post("/resumes", headers=h, files=files)).status_code == 403
+    job = await client.post("/jobs", headers=h, json={"text": "Python developer. " * 5})
+    assert job.status_code == 403
+    for kind in ("resumes", "jobs"):
+        items = (await client.get(f"/{kind}", headers=h)).json()["items"]
+        assert len(items) == 1
+        url = f"/{kind}/{items[0]['id']}"
+        assert (await client.delete(url, headers=h)).status_code == 403
+
     # the demo has its own, smaller daily interview limit
     monkeypatch.setattr(settings, "demo_max_sessions_per_day", 1)
     ok = await client.post("/interviews", headers=h, json={"type": "hr", "num_questions": 1})

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, Keyboard, Mic, Sparkles } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +12,7 @@ import { ErrorState, Skeleton } from '@/components/ui/feedback'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { ScoreRing } from '@/components/ui/score-ring'
 import { SkillChip } from '@/components/ui/skill-chip'
-import { api, unwrap, type Schemas } from '@/lib/api'
+import { api, unwrap, useMe, type Schemas } from '@/lib/api'
 import { TYPE_NAMES } from '@/lib/format'
 
 type SessionType = Schemas['InterviewCreate']['type']
@@ -39,6 +39,7 @@ const FORMATS = [
 export default function SetupPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const demo = useMe().data?.is_demo ?? false
   // null = "use my newest one" (the default); '' = the user chose none.
   const [chosenResume, setResumeId] = useState<string | null>(null)
   const [chosenJd, setJdId] = useState<string | null>(null)
@@ -110,10 +111,21 @@ export default function SetupPage() {
           Add your resume and the job you want. Both are optional, but they make the grilling
           personal.
         </p>
+        {demo ? (
+          <p className="bg-accent-soft text-accent mt-3 rounded-lg p-3 text-sm">
+            This is a shared demo with a sample resume and job. Other visitors can see interviews
+            done here, so don&apos;t share personal details.{' '}
+            <Link to="/register" className="font-medium underline">
+              Sign up
+            </Link>{' '}
+            to use your own resume.
+          </p>
+        ) : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ResumeCard
+          locked={demo}
           resumeId={resumeId}
           onSelect={setResumeId}
           resumes={resumes.data?.items}
@@ -121,6 +133,7 @@ export default function SetupPage() {
           error={resumes.error?.message}
         />
         <JobCard
+          locked={demo}
           jdId={jdId}
           onSelect={setJdId}
           jobs={jobs.data?.items}
@@ -319,12 +332,14 @@ export default function SetupPage() {
 // --- resume -------------------------------------------------------------------------------
 
 function ResumeCard({
+  locked,
   resumeId,
   onSelect,
   resumes,
   loading,
   error,
 }: {
+  locked: boolean // the shared demo can't take uploads
   resumeId: string
   onSelect: (id: string) => void
   resumes: Schemas['ResumeOut'][] | undefined
@@ -382,45 +397,47 @@ function ResumeCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => inputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
-          }}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={() => {
-            setDragging(false)
-          }}
-          onDrop={onDrop}
-          className={cn(
-            'flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors',
-            dragging ? 'border-accent bg-accent-soft' : 'border-border hover:bg-muted',
-          )}
-          aria-label="Upload resume"
-        >
-          <FileUp className="text-muted-foreground size-6" aria-hidden />
-          <p className="text-sm">
-            {upload.isPending
-              ? 'Reading your resume…'
-              : 'Drop your resume here, or click to choose'}
-          </p>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            className="hidden"
-            data-testid="resume-input"
-            onChange={(e) => {
-              pick(e.target.files?.[0])
-              e.target.value = ''
+        {locked ? null : (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
             }}
-          />
-        </div>
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={() => {
+              setDragging(false)
+            }}
+            onDrop={onDrop}
+            className={cn(
+              'flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors',
+              dragging ? 'border-accent bg-accent-soft' : 'border-border hover:bg-muted',
+            )}
+            aria-label="Upload resume"
+          >
+            <FileUp className="text-muted-foreground size-6" aria-hidden />
+            <p className="text-sm">
+              {upload.isPending
+                ? 'Reading your resume…'
+                : 'Drop your resume here, or click to choose'}
+            </p>
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="hidden"
+              data-testid="resume-input"
+              onChange={(e) => {
+                pick(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </div>
+        )}
 
         {loading ? (
           <Skeleton className="h-10" />
@@ -468,12 +485,14 @@ function ResumeCard({
 // --- job description ----------------------------------------------------------------------
 
 function JobCard({
+  locked,
   jdId,
   onSelect,
   jobs,
   loading,
   error,
 }: {
+  locked: boolean
   jdId: string
   onSelect: (id: string) => void
   jobs: Schemas['JobOut'][] | undefined
@@ -504,40 +523,44 @@ function JobCard({
         <CardDescription>Paste the job description (at least 50 characters).</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Field label="Job description" htmlFor="jd">
-          <Textarea
-            id="jd"
-            value={text}
-            maxLength={15000}
-            placeholder="Backend Engineer. Requirements: Python, FastAPI, PostgreSQL…"
-            onChange={(e) => {
-              setText(e.target.value)
-            }}
-          />
-        </Field>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <Field label="Company (optional)" htmlFor="company">
-              <Input
-                id="company"
-                value={company}
+        {locked ? null : (
+          <>
+            <Field label="Job description" htmlFor="jd">
+              <Textarea
+                id="jd"
+                value={text}
+                maxLength={15000}
+                placeholder="Backend Engineer. Requirements: Python, FastAPI, PostgreSQL…"
                 onChange={(e) => {
-                  setCompany(e.target.value)
+                  setText(e.target.value)
                 }}
               />
             </Field>
-          </div>
-          <Button
-            variant="secondary"
-            disabled={text.trim().length < 50}
-            loading={create.isPending}
-            onClick={() => {
-              create.mutate()
-            }}
-          >
-            Save job
-          </Button>
-        </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Field label="Company (optional)" htmlFor="company">
+                  <Input
+                    id="company"
+                    value={company}
+                    onChange={(e) => {
+                      setCompany(e.target.value)
+                    }}
+                  />
+                </Field>
+              </div>
+              <Button
+                variant="secondary"
+                disabled={text.trim().length < 50}
+                loading={create.isPending}
+                onClick={() => {
+                  create.mutate()
+                }}
+              >
+                Save job
+              </Button>
+            </div>
+          </>
+        )}
 
         {loading ? (
           <Skeleton className="h-10" />
