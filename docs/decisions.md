@@ -347,3 +347,18 @@ Documented, not built (brief §4):
   use the paid voice for arbitrary text. The microphone records only while it is the user's turn.
 - **Trade-offs:** live questions aren't reworded per role; no hints in live mode; the closing wait
   is about as long as the slowest single evaluation.
+
+## D24. Production setup
+
+- **Context:** first deployment, free tiers only (Vercel, Render, Supabase).
+- **Decision:** API and database both in Singapore. Render has no India region, and a request makes
+  several queries but crosses the user-to-API distance once, so the database belongs next to the API.
+- **Supabase Data API off:** it would expose the `public` tables over HTTP, and we don't use it.
+  Authorization lives in our API (ownership filter on every query), not in row-level security.
+- **No SMTP and no Redis yet:** password-reset emails don't arrive, and cache and rate limits live in
+  the memory of the single instance, so they reset when it sleeps or redeploys.
+- **Known deadline:** OpenAI shuts down `gpt-5-mini` on 2026-12-11. The model names are env vars, so
+  the switch is a change on Render (`OPENAI_CHAT_MODEL`, `OPENAI_EVAL_MODEL`, `PRICE_*`), but the
+  evaluation should be re-run because the README numbers belong to `gpt-5-mini`.
+- **Alternatives:** Mumbai database (slower per query), paid always-on instance (no cold start, costs
+  money).

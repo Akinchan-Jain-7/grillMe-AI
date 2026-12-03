@@ -5,7 +5,7 @@
 [![CI](https://github.com/Akinchan-Jain-7/grillMe-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Akinchan-Jain-7/grillMe-AI/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-![GrillMe AI dashboard](docs/assets/dashboard.jpg)
+![GrillMe AI demo: dashboard, resume and job match, interview setup, report](docs/assets/demo.gif)
 
 Upload your resume and a job description. GrillMe shows how well you match and which skills are
 missing, then an AI interviewer **grills you on your own projects** ("Why Postgres over MongoDB
@@ -13,7 +13,8 @@ in CampusCart? What breaks at 10x users?"), probes shallow answers with follow-u
 interviewer, scores every answer against a rubric with an ideal-answer outline that cites its
 sources, and turns the session into a report and a daily practice plan.
 
-**Live demo:** TBD (deployed in Phase 9) · one-click **Try the demo**, no sign-up.
+**Live demo: https://grillme-ai.vercel.app** · one-click **Try the demo**, no sign-up. The API runs on
+a free instance that sleeps when idle, so the first request after a break can take about a minute.
 
 ## Features
 
