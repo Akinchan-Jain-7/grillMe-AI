@@ -47,3 +47,8 @@ export function formatSeconds(total: number): string {
   const s = total % 60
   return `${m}:${s.toString().padStart(2, '0')}`
 }
+
+/** The AI often writes "• item" lines, which Markdown joins into one paragraph. */
+export function bulletsToMarkdown(text: string): string {
+  return text.replace(/^ *• */gm, '- ')
+}

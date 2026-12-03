@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScoreRing } from '@/components/ui/score-ring'
 import type { Schemas } from '@/lib/api'
-import { scoreTone, topicName } from '@/lib/format'
+import { bulletsToMarkdown, scoreTone, topicName } from '@/lib/format'
 
 interface QuestionRow {
   turn_id: string
@@ -142,7 +142,7 @@ export function ReportView({ report: r }: { report: Schemas['ReportOut'] }) {
                     <div>
                       <p className="font-medium">Ideal answer outline</p>
                       <div className="prose-answer text-muted-foreground">
-                        <ReactMarkdown>{q.ideal_answer}</ReactMarkdown>
+                        <ReactMarkdown>{bulletsToMarkdown(q.ideal_answer)}</ReactMarkdown>
                       </div>
                     </div>
                   ) : null}

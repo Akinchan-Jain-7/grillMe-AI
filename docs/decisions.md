@@ -362,3 +362,14 @@ Documented, not built (brief §4):
   evaluation should be re-run because the README numbers belong to `gpt-5-mini`.
 - **Alternatives:** Mumbai database (slower per query), paid always-on instance (no cold start, costs
   money).
+
+## D25. The shared demo account can't take uploads
+
+- **Context:** everyone who clicks "Try the demo" uses the same account. A real resume was uploaded
+  there, where every other visitor could read it.
+- **Decision:** `not_demo` in `deps.py` answers 403 when the demo account adds or deletes a resume or a
+  job, and the setup page hides the upload form and says the demo is shared. Deleting is blocked too, so
+  one visitor can't remove the sample data for everyone.
+- **Still shared:** answers given in demo interviews. `scripts/seed_demo.py` resets the account.
+- **Alternative:** a private copy of the demo per visitor. Cleaner, but it needs cleanup of old copies
+  and makes the daily interview limit (which protects the AI budget) easy to get around.

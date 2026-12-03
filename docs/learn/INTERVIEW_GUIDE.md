@@ -14,7 +14,8 @@ and every answer gets a rubric score with an ideal-answer outline that cites the
 answers get follow-ups, like a real interviewer. It has spaced-repetition practice, a dashboard,
 voice answers and an admin cost page. It's FastAPI and React with TypeScript, fully tested (unit,
 integration against real Postgres, Playwright end to end), and I evaluated retrieval quality and
-scoring reliability against my own labels."
+how closely its scores match 30 reference scores (written by an AI assistant, not by human
+interviewers, and I say so in the README)."
 
 ## Architecture in one breath
 

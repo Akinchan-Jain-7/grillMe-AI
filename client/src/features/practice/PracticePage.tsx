@@ -11,7 +11,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback'
 import { Textarea } from '@/components/ui/input'
 import { ScoreRing } from '@/components/ui/score-ring'
 import { api, unwrap, type Schemas } from '@/lib/api'
-import { topicName } from '@/lib/format'
+import { bulletsToMarkdown, topicName } from '@/lib/format'
 
 export default function PracticePage() {
   const today = useQuery({
@@ -101,7 +101,7 @@ function PracticeCard({ item, number }: { item: Schemas['PracticeItem']; number:
               ))}
             </ul>
             <div className="prose-answer text-muted-foreground">
-              <ReactMarkdown>{attempt.ideal_answer}</ReactMarkdown>
+              <ReactMarkdown>{bulletsToMarkdown(attempt.ideal_answer)}</ReactMarkdown>
             </div>
           </div>
         </div>

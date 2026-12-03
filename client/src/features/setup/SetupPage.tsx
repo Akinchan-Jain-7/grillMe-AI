@@ -393,7 +393,9 @@ function ResumeCard({
       <CardHeader>
         <CardTitle>1. Your resume</CardTitle>
         <CardDescription>
-          PDF or DOCX, up to {MAX_MB} MB. We keep the text, not the file.
+          {locked
+            ? 'The sample resume used in this demo.'
+            : `PDF or DOCX, up to ${MAX_MB} MB. We keep the text, not the file.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -520,7 +522,11 @@ function JobCard({
     <Card>
       <CardHeader>
         <CardTitle>2. The job</CardTitle>
-        <CardDescription>Paste the job description (at least 50 characters).</CardDescription>
+        <CardDescription>
+          {locked
+            ? 'The sample job used in this demo.'
+            : 'Paste the job description (at least 50 characters).'}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {locked ? null : (
