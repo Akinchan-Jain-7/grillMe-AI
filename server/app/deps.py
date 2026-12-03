@@ -71,6 +71,15 @@ async def require_admin(user: CurrentUser) -> User:
 AdminUser = Annotated[User, Depends(require_admin)]
 
 
+async def not_demo(user: CurrentUser) -> None:
+    """Everyone shares the demo account, so nobody may put their resume in it or delete its data."""
+    if user.is_demo:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "The shared demo uses a sample resume and job. Sign up to use your own.",
+        )
+
+
 # --- rate limiting -----------------------------------------------------------------------
 # Built on `limits` (the engine under slowapi), see docs/decisions.md D7. Storage is Redis
 # when REDIS_URL is set (shared by all API instances), else in-process memory.

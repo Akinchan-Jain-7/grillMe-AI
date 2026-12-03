@@ -1,5 +1,5 @@
 {
-  "label_source": "Reference scores written by the developer's AI coding assistant (Claude) on 2026-12-02, following the instructions below, before seeing any evaluator output. They are NOT human-interviewer labels: the owner chose not to label. Treat the scoring-reliability numbers as agreement with an independent reference rubric, not with a human expert.",
+  "label_source": "Reference scores written by the developer's AI coding assistant on 2026-12-02, following the instructions below, before seeing any evaluator output. They are NOT human-interviewer labels: the owner chose not to label. Treat the scoring-reliability numbers as agreement with an independent reference rubric, not with a human expert.",
   "instructions": "Labelling sheet for the scoring-reliability eval. For each answer, read the question (look it up by question_ref in server/knowledge/questions.json, or read the copy below), then set human_overall to the score YOU would give as an interviewer, 0-10 in steps of 0.5 (0 = no answer / wrong, 5 = partly right but shallow, 8 = solid, 10 = excellent and complete). Judge the answer only, not the writing style. Leave notes if you want. Do not look at the model's scores first.",
   "answers": [
     {

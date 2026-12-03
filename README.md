@@ -3,7 +3,26 @@
 **The AI interviewer that grills you on your own resume.**
 
 [![CI](https://github.com/Akinchan-Jain-7/grillMe-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Akinchan-Jain-7/grillMe-AI/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/Live%20demo-grillme--ai.vercel.app-ea580c)](https://grillme-ai.vercel.app)
+[![Release](https://img.shields.io/github/v/release/Akinchan-Jain-7/grillMe-AI)](https://github.com/Akinchan-Jain-7/grillMe-AI/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+![Python 3.12](https://img.shields.io/badge/Python%203.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL + pgvector](https://img.shields.io/badge/PostgreSQL%20+%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)
+![React 19](https://img.shields.io/badge/React%2019-20232A?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
+### [▶ Try the live demo](https://grillme-ai.vercel.app)
+
+Click **Try the demo**, no sign-up needed. The API runs on a free server that sleeps when idle, so the
+first click after a quiet period can take about a minute.
+
+[Features](#features) · [Engineering highlights](#engineering-highlights) · [Architecture](#architecture) ·
+[Results](#results) · [Quick start](#quick-start-local) · [API docs](https://grillme-api.onrender.com/docs) ·
+[Design decisions](docs/decisions.md)
 
 ![GrillMe AI demo: dashboard, resume and job match, interview setup, report](docs/assets/demo.gif)
 
@@ -13,8 +32,18 @@ in CampusCart? What breaks at 10x users?"), probes shallow answers with follow-u
 interviewer, scores every answer against a rubric with an ideal-answer outline that cites its
 sources, and turns the session into a report and a daily practice plan.
 
-**Live demo: https://grillme-ai.vercel.app** · one-click **Try the demo**, no sign-up. The API runs on
-a free instance that sleeps when idle, so the first request after a break can take about a minute.
+| Live voice interview | Match and skill gaps |
+|---|---|
+| ![Live voice interview](docs/assets/live-interview.jpg) | ![Setup and match](docs/assets/setup-match.jpg) |
+| **Interview report** | **Dashboard** |
+| ![Report](docs/assets/report.jpg) | ![Dashboard](docs/assets/dashboard.jpg) |
+
+<details>
+<summary>Admin: AI usage, cost and cache hit rate</summary>
+
+![Admin](docs/assets/admin.jpg)
+
+</details>
 
 ## Features
 
@@ -74,7 +103,7 @@ Measured with [`eval/run_eval.py`](eval/run_eval.py) on 2026-12-02 using the rea
 (`gpt-5-mini` with reasoning effort `low`, `text-embedding-3-small`); raw output in
 [`eval/results/`](eval/results/). The whole run cost USD 0.48.
 
-**Retrieval** (50 hand-labelled queries, top 5):
+**Retrieval** (50 labelled queries, top 5):
 
 | Pipeline | Notes Recall@5 | Notes MRR | Question bank Recall@5 | Question bank MRR |
 |---|---|---|---|---|
@@ -131,16 +160,6 @@ interview. API docs: http://127.0.0.1:8000/docs · test inbox (password resets):
 http://127.0.0.1:8025. Everything uses the free `fake` AI provider unless you set
 `LLM_PROVIDER=openai` and `OPENAI_API_KEY` in `.env`.
 
-## Screenshots
-
-| Match and skill gaps | Interview room |
-|---|---|
-| ![Setup and match](docs/assets/setup-match.jpg) | ![Interview](docs/assets/interview.jpg) |
-
-| Report | Admin |
-|---|---|
-| ![Report](docs/assets/report.jpg) | ![Admin](docs/assets/admin.jpg) |
-
 ## Project structure
 
 ```
@@ -160,9 +179,9 @@ retrieval details, agent state in Postgres, token storage trade-offs, and scalab
 
 - **Server:** pytest against a real Postgres + pgvector with the fake AI provider: auth, the
   ownership matrix, rate limits, uploads, retrieval rankings, agent decisions, injection attempts,
-  caching, concurrency. Coverage gate 90% (currently 97%).
-- **Client:** Vitest + Testing Library for components and helpers.
-- **End to end:** Playwright against the Docker stack: interview journey, practice, account
+  caching, concurrency. 305 tests, 98% coverage (CI fails below 90%).
+- **Client:** Vitest + Testing Library for components and helpers (28 tests).
+- **End to end:** 6 Playwright journeys against the Docker stack: interview journey, practice, account
   deletion, axe accessibility (WCAG A/AA) and responsive checks at 375/768/1280 px.
 - **CI:** lint, format, types, tests, e2e, API-type drift, Docker builds and gitleaks on every PR.
 
@@ -174,12 +193,20 @@ retrieval details, agent state in Postgres, token storage trade-offs, and scalab
 - In a live interview the end of an answer is a 3-second pause, so a noisy room may need the
   "I'm done" button. With the real AI voice the interviewer replied 5.3 to 6.6 s after an answer was
   sent (6 turns of one local interview), on top of that 3-second pause.
-- Scores are guidance from an AI, calibrated against one person's labels.
+- Scores are guidance from an AI and haven't been compared with human interviewers.
+- The demo account is shared, so it uses a sample resume and doesn't accept uploads.
 
 ## Future work
 
-Faster answer scoring (a smaller scoring model or lower reasoning effort, measured with the eval), code-execution sandbox for coding rounds, video interviews, a cross-encoder reranker if the eval
-shows a gain, a worker queue for transcription, Google sign-in, multi-language support, mobile apps.
+- Faster answer scoring: a smaller model or lower reasoning effort, checked with the eval
+- Code-execution sandbox for coding rounds, video interviews
+- A cross-encoder reranker if the eval shows a gain
+- A worker queue for transcription
+- Google sign-in, more languages, mobile apps
+
+## Author
+
+Built by [Akinchan Jain](https://github.com/Akinchan-Jain-7), final-year CSE (AI) student.
 
 ## License
 

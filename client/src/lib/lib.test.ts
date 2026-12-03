@@ -1,6 +1,6 @@
 import { errorMessage } from './api'
 import { clearTokens, getAccessToken, getRefreshToken, hasSession, setTokens } from './auth'
-import { formatSeconds, scoreTone, topicName } from './format'
+import { bulletsToMarkdown, formatSeconds, scoreTone, topicName } from './format'
 import { parseBlock } from './sse'
 
 describe('sse parseBlock', () => {
@@ -63,4 +63,8 @@ describe('format helpers', () => {
     expect(topicName('dbms')).toBe('Databases')
     expect(topicName('unknown-topic')).toBe('unknown-topic')
   })
+})
+
+it('turns typed bullets into a Markdown list', () => {
+  expect(bulletsToMarkdown('• one\n  • two\n- three • four')).toBe('- one\n- two\n- three • four')
 })

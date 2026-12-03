@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/input'
 import { ScoreRing } from '@/components/ui/score-ring'
 import { Timer } from '@/components/ui/timer'
 import { api, formBody, unwrap, type Schemas } from '@/lib/api'
+import { bulletsToMarkdown } from '@/lib/format'
 import { streamEvents } from '@/lib/sse'
 
 import { LiveRoom } from './LiveRoom'
@@ -416,7 +417,7 @@ function FeedbackCard({
         <div className="border-border rounded-lg border p-3 text-sm">
           <p className="mb-1 font-medium">Ideal answer outline</p>
           <div className="prose-answer text-muted-foreground">
-            <ReactMarkdown>{result.ideal_answer}</ReactMarkdown>
+            <ReactMarkdown>{bulletsToMarkdown(result.ideal_answer)}</ReactMarkdown>
           </div>
           {result.citations.length ? (
             <p className="text-muted-foreground mt-2 text-xs">

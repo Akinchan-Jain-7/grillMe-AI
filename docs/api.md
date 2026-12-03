@@ -1,13 +1,15 @@
 # API
 
-Base URL: `/api/v1`. Interactive docs (Swagger UI): `http://127.0.0.1:8000/docs`.
+Base URL: `/api/v1`. Interactive docs (Swagger UI): https://grillme-api.onrender.com/docs (live; the
+free server may take about a minute to wake up) or `http://127.0.0.1:8000/docs` (local).
 
 Conventions:
 - Auth: `Authorization: Bearer <access_token>` (15 min). Renew with `POST /auth/refresh`.
 - Request bodies reject unknown fields (422). Validation errors never echo your input back.
 - Errors are `{"detail": "..."}` with 401 / 403 / 404 / 409 / 413 / 422 / 429 / 503.
 - Every response carries `X-Request-ID` (yours is kept if it matches `[A-Za-z0-9._-]{1,64}`).
-- Lists (from Phase 3) take `limit` (1-100, default 20) and `offset`, and return
+- The shared demo account can't change its account settings, or add or delete resumes and jobs (403).
+- Lists take `limit` (1-100, default 20) and `offset`, and return
   `{items, total, limit, offset}`.
 
 ## Auth and account (Phase 1)

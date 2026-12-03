@@ -43,7 +43,8 @@ when they work on the local Docker Compose stack.
 - [x] Demo GIF + live link in README, real results (Phase 8), tag `v1.0.0`
 - [x] Live checks: health, readiness, CORS, 401 without login, demo login, dashboard, history, practice,
       setup, report
-- [ ] **Owner:** one real AI interview on the live site (uses OpenAI credit; not run yet)
+- [x] A real AI interview with a follow-up and scores ran on the live site (2026-12-03)
+- [x] Demo account can't take uploads (D25), new screenshots, README polish, link preview image
 
 ## Phase 8 — Evaluation
 
@@ -109,7 +110,7 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 1. **Before 2026-12-11:** replace `gpt-5-mini` (OpenAI shuts it down that day, D24), then re-run the
    evaluation and update the README numbers. Needs the owner's OK for the API cost.
-2. **Owner:** try one real interview on https://grillme-ai.vercel.app and set a monthly OpenAI budget.
+2. **Owner:** set a monthly OpenAI budget, and reset the live demo data (`scripts/seed_demo.py`).
 3. Optional: SMTP for password-reset emails; shorten the live pause (transcribe while talking).
 
 ## Run locally (PowerShell)
