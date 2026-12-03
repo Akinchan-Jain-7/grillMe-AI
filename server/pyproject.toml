@@ -1,6 +1,6 @@
 [project]
 name = "grillme-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "GrillMe AI API: the AI interviewer that grills you on your own resume."
 requires-python = ">=3.12"
 dependencies = [

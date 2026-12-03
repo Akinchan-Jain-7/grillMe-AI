@@ -1,5 +1,8 @@
 # Deployment (and getting an OpenAI key)
 
+**Live since 2026-12-03:** web https://grillme-ai.vercel.app · API https://grillme-api.onrender.com
+(health: `/api/v1/health`, readiness: `/api/v1/ready`).
+
 GrillMe AI deploys as: **web app on Vercel**, **API on Render** (Docker), **Postgres + pgvector
 on Supabase**, optional **Upstash Redis**, and any **SMTP** provider for password-reset emails.
 You create the accounts and paste secrets only into those dashboards. Never paste a secret into
@@ -47,12 +50,15 @@ Model names and prices are in `.env.example` (`OPENAI_*_MODEL`, `PRICE_*`); D5 i
 
 1. Go to https://supabase.com → **Start your project** → sign in with GitHub.
 2. **New project:** name `grillme`, pick a strong database password (save it in a password
-   manager), region closest to your users (e.g. Mumbai `ap-south-1`), plan **Free**.
+   manager), region **Singapore** (`ap-southeast-1`),
+   the same as the API: Render has no India region, and every request makes several queries. Plan
+   **Free**. Turn **off** "Enable Data API": the app talks to Postgres directly.
 3. When it's ready: **Project Settings → Database → Connection string → Session pooler**
    (IPv4-friendly). Copy the URI. It looks like
    `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
 4. Change the scheme for our driver: replace `postgresql://` with `postgresql+psycopg://`, and
-   append `?sslmode=require`. This is your `DATABASE_URL`.
+   append `?sslmode=require`. This is your `DATABASE_URL`. Percent-encode the password if it has
+   symbols (`@`, `/`, `%`, ...).
 5. You don't need to enable `vector` by hand: our first migration runs
    `CREATE EXTENSION IF NOT EXISTS vector`.
 
@@ -63,7 +69,8 @@ Model names and prices are in `.env.example` (`OPENAI_*_MODEL`, `PRICE_*`); D5 i
    - **Language/Runtime:** Docker
    - **Root directory:** `server`
    - **Dockerfile path:** `./Dockerfile`
-   - **Instance type:** Free
+   - **Region:** Singapore
+   - **Instance type:** Free (Render preselects a paid one)
    - **Health check path:** `/api/v1/health`
    - **Auto-deploy:** On commit to `main`
 3. **Environment variables** (Environment tab):
@@ -127,6 +134,7 @@ Embedding the knowledge base costs well under one cent with `text-embedding-3-sm
 
 ## 8. After deploy
 
+- If the Render URL changes, update `connect-src` in `client/vercel.json` and `VITE_API_URL`.
 - Open the Vercel URL → **Try the demo**.
 - CI keeps `main` green; Vercel and Render auto-deploy from `main`. A smoke check job hits
   `/api/v1/health` after deploys (it needs the `API_URL` GitHub variable: repo **Settings →

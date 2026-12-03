@@ -15,7 +15,7 @@ Source of truth for where the build is. Updated at the end of every session.
 | 6 | Voice, practice, dashboard, settings, admin | `phase-6-features` | ✅ merged (#41), `v0.6.0` |
 | 7 | Hardening + e2e | `phase-7-hardening` | ✅ merged (#43), `v0.7.0` |
 | 8 | Evaluation | `phase-8-results` | ✅ merged (#49, #54), `v0.8.0` |
-| 9 | Production deployment + polish | `phase-9-production` | 🟡 polish done; deploy waiting on owner accounts |
+| 9 | Production deployment + polish | `phase-9-production` | ✅ deployed, `v1.0.0` |
 
 **Plan change (D6):** the owner decided to deploy only in Phase 9. Phases 1 and 5 are "done"
 when they work on the local Docker Compose stack.
@@ -38,9 +38,12 @@ when they work on the local Docker Compose stack.
   - [x] Checked with the real OpenAI voice (one full 2-question interview, 6 turns, local stack):
         reply starts 5.3-6.6 s after the answer is sent; scoring 6 answers took 14 s; USD 0.046 logged
         (transcription not included). Voice is streamed, so it starts in about 2 s instead of 5-8 s
-- [ ] **Owner:** create Supabase, Render, Vercel accounts (deployment.md sections 2-4)
-- [ ] Deploy, ingest + seed on Supabase, set `API_URL` variable, narrow the Vercel CSP to the Render URL
-- [ ] Demo GIF + live link in README, real results (Phase 8), tag `v1.0.0`, 3-4 resume bullets from real numbers
+- [x] **Owner:** create Supabase, Render, Vercel accounts (deployment.md sections 2-4)
+- [x] Deploy, ingest + seed on Supabase, set `API_URL` variable, narrow the Vercel CSP to the Render URL
+- [x] Demo GIF + live link in README, real results (Phase 8), tag `v1.0.0`
+- [x] Live checks: health, readiness, CORS, 401 without login, demo login, dashboard, history, practice,
+      setup, report
+- [ ] **Owner:** one real AI interview on the live site (uses OpenAI credit; not run yet)
 
 ## Phase 8 — Evaluation
 
@@ -104,11 +107,10 @@ Merged in #15 and tagged `v0.1.0`. Register/login work in `/docs` locally; deplo
 
 ## Next steps
 
-1. Optional: shorten the live pause further (transcribe while the person is still talking).
-2. **Owner:** create Supabase / Render / Vercel accounts (`docs/deployment.md` sections 2-4). The
-   owner asked to stop before deployment; nothing is deployed until they say so.
-3. Then: deploy, ingest + seed on Supabase, set the `API_URL` repo variable, narrow the Vercel CSP
-   to the Render URL, demo GIF + live link in README, tag `v1.0.0`, resume bullets.
+1. **Before 2026-12-11:** replace `gpt-5-mini` (OpenAI shuts it down that day, D24), then re-run the
+   evaluation and update the README numbers. Needs the owner's OK for the API cost.
+2. **Owner:** try one real interview on https://grillme-ai.vercel.app and set a monthly OpenAI budget.
+3. Optional: SMTP for password-reset emails; shorten the live pause (transcribe while talking).
 
 ## Run locally (PowerShell)
 
